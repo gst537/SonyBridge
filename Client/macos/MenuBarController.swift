@@ -163,14 +163,8 @@ final class GlobalHotkeyManager {
         let device = model.playbackDevice
         statusItem.button?.image = Self.icon(base: base, accessory: device.map(playbackSymbol(for:)))
         statusItem.button?.appearsDisabled = !model.connected
-
-        // Render battery percentage directly on menu bar
-        if model.connected && model.batteryLevel >= 0 {
-            let bolt = model.batteryCharging ? "⚡️" : ""
-            statusItem.button?.title = " \(bolt)\(model.batteryLevel)%"
-        } else {
-            statusItem.button?.title = ""
-        }
+        // Keep menu bar item compact (battery details are displayed in the dropdown panel)
+        statusItem.button?.title = ""
 
         let modeDesc: String
         switch model.mode {

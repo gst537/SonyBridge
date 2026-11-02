@@ -13,7 +13,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .refinedDark: return "Refined Dark"
+        case .refinedDark: return "Midnight Blue"
         case .nativeGlass: return "Native Glass"
         case .sonySignature: return "Sony Signature"
         }
@@ -69,25 +69,26 @@ struct Palette {
 
 extension Palette {
     static let refinedDark: Palette = {
-        let lavender = Color(hex: 0x8f8ff5)
+        let electricBlue = Color(hex: 0x38bdf8)
+        let cobaltBlue = Color(hex: 0x2563eb)
         return Palette(
-            background: AnyShapeStyle(Color(hex: 0x0d0d11)),
-            card: AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x17171d), Color(hex: 0x131318)],
+            background: AnyShapeStyle(Color(hex: 0x090d16)),
+            card: AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x111827), Color(hex: 0x0c121e)],
                                                startPoint: .top, endPoint: .bottom)),
-            cardStroke: Color(hex: 0x23232b),
-            raised: AnyShapeStyle(Color(hex: 0x1b1b22)),
-            track: Color.black.opacity(0.35),
-            primary: Color(hex: 0xf2f2f6),
-            secondary: Color(hex: 0x8d8d9a),
-            accent: lavender,
-            accentText: lavender,
+            cardStroke: Color(hex: 0x1e293b),
+            raised: AnyShapeStyle(Color(hex: 0x162032)),
+            track: Color.black.opacity(0.4),
+            primary: Color(hex: 0xf1f5f9),
+            secondary: Color(hex: 0x94a3b8),
+            accent: electricBlue,
+            accentText: Color(hex: 0x60a5fa),
             onAccent: .white,
             danger: Color.red.opacity(0.9),
-            selectedFill: lavender,
+            selectedFill: cobaltBlue,
             selectedText: .white,
-            selectedStroke: .clear,
-            selectedShadow: lavender.opacity(0.45),
-            glow: lavender.opacity(0.32)
+            selectedStroke: electricBlue.opacity(0.5),
+            selectedShadow: cobaltBlue.opacity(0.45),
+            glow: electricBlue.opacity(0.35)
         )
     }()
 
