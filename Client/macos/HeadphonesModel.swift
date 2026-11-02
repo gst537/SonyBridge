@@ -106,6 +106,23 @@ final class HeadphonesModel: ObservableObject {
     // confirmed, so the off-on-connect enforcement fires at most once per connection.
     private var s2cAutoDisablePending = false
 
+    private init() {
+        NotificationCenter.default.addObserver(
+            forName: NSNotification.Name("XM6HubAutoConnectTriggered"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self = self, !self.connected, !self.connecting else { return }
+            self.connect()
+        }
+
+        // Auto-connect on launch
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self = self, !self.connected, !self.connecting else { return }
+            self.connect()
+        }
+    }
+
     func connect() {
         connecting = true
         errorMessage = nil

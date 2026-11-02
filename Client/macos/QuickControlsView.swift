@@ -103,18 +103,48 @@ struct QuickControlsView: View {
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(palette.primary)
             Spacer()
-            Picker("Equalizer", selection: Binding(
-                get: { model.eqPreset },
-                set: { model.setEqualizer($0) }
-            )) {
-                ForEach(EQPresets.list(tenBand: model.tenBandEqualizer), id: \.1) { preset in
-                    Text(preset.0).tag(preset.1)
+            if model.tenBandEqualizer {
+                Picker("Equalizer", selection: Binding(
+                    get: {
+                        if model.eqPreset == 0x00 { return "Off" }
+                        if let match = EQPresetManager.shared.profiles.first(where: { $0.bands == model.eqBands }) {
+                            return match.name
+                        }
+                        return "Custom"
+                    },
+                    set: { name in
+                        if name == "Off" {
+                            EQPresetManager.shared.activeProfileName = "Off"
+                            model.setEqualizer(0x00)
+                        } else if let profile = EQPresetManager.shared.profiles.first(where: { $0.name == name }) {
+                            EQPresetManager.shared.applyProfile(profile, to: model)
+                        }
+                    }
+                )) {
+                    Text("Off").tag("Off")
+                    ForEach(EQPresetManager.shared.profiles) { profile in
+                        Text(profile.name).tag(profile.name)
+                    }
+                    Text("Custom").tag("Custom")
                 }
+                .pickerStyle(MenuPickerStyle())
+                .labelsHidden()
+                .frame(width: 130)
+                .accentColor(palette.accent)
+            } else {
+                Picker("Equalizer", selection: Binding(
+                    get: { model.eqPreset },
+                    set: { model.setEqualizer($0) }
+                )) {
+                    ForEach(EQPresets.fiveBand, id: \.1) { preset in
+                        Text(preset.0).tag(preset.1)
+                    }
+                }
+                .pickerStyle(MenuPickerStyle())
+                .labelsHidden()
+                .frame(width: 120)
+                .accentColor(palette.accent)
             }
-            .pickerStyle(MenuPickerStyle())
-            .labelsHidden()
-            .frame(width: 120)
-            .accentColor(palette.accent)
         }
     }
 

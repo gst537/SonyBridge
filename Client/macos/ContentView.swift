@@ -8,7 +8,10 @@ import AppKit
 
 struct ContentView: View {
     @StateObject private var model = HeadphonesModel.shared
+    @StateObject private var eqManager = EQPresetManager.shared
     @State private var showAbout = false
+    @State private var showingSavePresetAlert = false
+    @State private var newPresetName = ""
     @AppStorage(AppTheme.storageKey) private var theme = AppTheme.refinedDark
     @Environment(\.colorScheme) private var colorScheme
 
@@ -27,6 +30,15 @@ struct ContentView: View {
         .environment(\.appTheme, theme)
         .onAppear { theme.applyToApp() }
         .onChange(of: theme) { $0.applyToApp() }
+        .sheet(isPresented: $showingSavePresetAlert) {
+            SavePresetSheet(
+                isPresented: $showingSavePresetAlert,
+                presetName: $newPresetName,
+                palette: palette
+            ) { name in
+                eqManager.saveCurrentAsProfile(name: name, bands: model.eqBands)
+            }
+        }
     }
 
     // MARK: - Disconnected
@@ -194,20 +206,86 @@ struct ContentView: View {
 
     private var equalizerCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            cardTitle("Equalizer")
-            EQPreview(bands: model.eqBands, range: model.tenBandEqualizer ? 0...12 : -10...10)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(EQPresets.list(tenBand: model.tenBandEqualizer), id: \.1) { preset in
-                    eqChip(preset.0, preset.1)
+            HStack {
+                cardTitle("Equalizer")
+                Spacer()
+                if model.tenBandEqualizer && model.eqPreset == 0xA0 {
+                    Button(action: {
+                        newPresetName = ""
+                        showingSavePresetAlert = true
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "plus.circle")
+                            Text("Save Preset")
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(palette.accent)
+                    }
+                    .buttonStyle(PlainButtonStyle())
                 }
             }
+
+            EQPreview(bands: model.eqBands, range: model.tenBandEqualizer ? 0...12 : -10...10)
+
+            if model.tenBandEqualizer {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                    Button(action: {
+                        eqManager.activeProfileName = "Off"
+                        model.setEqualizer(0x00)
+                    }) {
+                        Text("Off")
+                            .font(.system(size: 12, weight: .medium))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .selectable(model.eqPreset == 0x00, filledWhenIdle: true)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+
+                    ForEach(eqManager.profiles) { profile in
+                        HStack(spacing: 2) {
+                            Button(action: {
+                                eqManager.applyProfile(profile, to: model)
+                            }) {
+                                Text(profile.name)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 7)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+
+                            if !profile.isBuiltIn {
+                                Button(action: { eqManager.deleteProfile(id: profile.id) }) {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(palette.secondary.opacity(0.7))
+                                        .padding(.trailing, 4)
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                            }
+                        }
+                        .selectable(model.eqPreset == 0xA0 && (eqManager.activeProfileName == profile.name || model.eqBands == profile.bands), filledWhenIdle: true)
+                    }
+                }
+            } else {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                    ForEach(EQPresets.fiveBand, id: \.1) { preset in
+                        eqChip(preset.0, preset.1)
+                    }
+                }
+            }
+
             if model.eqPreset == 0xA0 {
                 Divider().background(palette.cardStroke)
                 let labels = model.tenBandEqualizer ? tenBandEqLabels : eqBandLabels
                 ForEach(0..<min(model.eqBands.count, labels.count), id: \.self) { i in
                     eqBandRow(labels[i], value: Binding(
                         get: { Double(model.eqBands[i]) },
-                        set: { model.eqBands[i] = Int($0.rounded()); model.applyCustomEq() }
+                        set: {
+                            model.eqBands[i] = Int($0.rounded())
+                            eqManager.activeProfileName = ""
+                            model.applyCustomEq()
+                        }
                     ), display: model.eqBands[i], raw: model.tenBandEqualizer)
                 }
                 if !model.tenBandEqualizer {
@@ -215,6 +293,24 @@ struct ContentView: View {
                         get: { Double(model.clearBass) },
                         set: { model.clearBass = Int($0.rounded()); model.applyCustomEq() }
                     ), display: model.clearBass, accent: true)
+                } else {
+                    HStack {
+                        Spacer()
+                        Button(action: {
+                            if let flat = eqManager.profiles.first(where: { $0.name == "Flat" }) {
+                                eqManager.applyProfile(flat, to: model)
+                            } else {
+                                model.eqBands = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+                                model.applyCustomEq()
+                            }
+                        }) {
+                            Text("Reset to Flat")
+                                .font(.system(size: 11))
+                                .foregroundColor(palette.secondary)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                    }
+                    .padding(.top, 2)
                 }
             }
         }
@@ -540,6 +636,107 @@ struct ContentView: View {
 
 // MARK: - Shared with the menu-bar panel
 
+struct CustomEQProfile: Identifiable, Codable, Equatable {
+    var id: UUID = UUID()
+    var name: String
+    var bands: [Int] // 10 values in 0...12
+    var isBuiltIn: Bool = false
+}
+
+final class EQPresetManager: ObservableObject {
+    static let shared = EQPresetManager()
+
+    @Published var profiles: [CustomEQProfile] = []
+    @Published var activeProfileName: String = ""
+
+    static let defaultXM6Profiles: [CustomEQProfile] = [
+        CustomEQProfile(name: "Flat", bands: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6], isBuiltIn: true),
+        CustomEQProfile(name: "Bass Boost", bands: [10, 9, 8, 7, 6, 6, 6, 7, 7, 7], isBuiltIn: true),
+        CustomEQProfile(name: "Excited", bands: [9, 8, 7, 6, 5, 5, 6, 8, 9, 10], isBuiltIn: true),
+        CustomEQProfile(name: "Vocal", bands: [4, 5, 5, 6, 8, 9, 8, 7, 6, 5], isBuiltIn: true),
+        CustomEQProfile(name: "Treble", bands: [5, 5, 6, 6, 6, 7, 8, 9, 10, 10], isBuiltIn: true),
+        CustomEQProfile(name: "Warm", bands: [8, 8, 7, 6, 6, 6, 5, 5, 4, 4], isBuiltIn: true),
+    ]
+
+    private let storageKey = "XM6Hub_CustomEQProfiles"
+
+    init() {
+        loadProfiles()
+    }
+
+    func loadProfiles() {
+        if let data = UserDefaults.standard.data(forKey: storageKey),
+           let saved = try? JSONDecoder().decode([CustomEQProfile].self, from: data),
+           !saved.isEmpty {
+            profiles = saved
+        } else {
+            profiles = Self.defaultXM6Profiles
+            saveProfiles()
+        }
+    }
+
+    func saveProfiles() {
+        if let data = try? JSONEncoder().encode(profiles) {
+            UserDefaults.standard.set(data, forKey: storageKey)
+        }
+    }
+
+    func saveCurrentAsProfile(name: String, bands: [Int]) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let index = profiles.firstIndex(where: { $0.name.lowercased() == trimmed.lowercased() }) {
+            profiles[index].bands = bands
+        } else {
+            profiles.append(CustomEQProfile(name: trimmed, bands: bands, isBuiltIn: false))
+        }
+        activeProfileName = trimmed
+        saveProfiles()
+    }
+
+    func deleteProfile(id: UUID) {
+        profiles.removeAll { $0.id == id && !$0.isBuiltIn }
+        saveProfiles()
+    }
+
+    func applyProfile(_ profile: CustomEQProfile, to model: HeadphonesModel) {
+        activeProfileName = profile.name
+        model.eqPreset = 0xA0
+        model.eqBands = profile.bands
+        model.applyCustomEq()
+    }
+}
+
+struct SavePresetSheet: View {
+    @Binding var isPresented: Bool
+    @Binding var presetName: String
+    let palette: Palette
+    let onSave: (String) -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Save 10-Band EQ Preset")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(palette.primary)
+
+            TextField("Preset Name (e.g. Bass Punch, Jazz)", text: $presetName)
+                .textFieldStyle(RoundedBorderTextFieldStyle())
+                .frame(width: 240)
+
+            HStack(spacing: 12) {
+                Button("Cancel") { isPresented = false }
+                Button("Save") {
+                    onSave(presetName)
+                    isPresented = false
+                }
+                .disabled(presetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(20)
+        .frame(width: 280)
+        .background(palette.card)
+    }
+}
+
 enum EQPresets {
     static let fiveBand: [(String, Int)] = [
         ("Off", 0x00), ("Bright", 0x10), ("Excited", 0x11),
@@ -573,8 +770,29 @@ struct ProductImage: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
 
+    private var resolvedImageName: String? {
+        let lower = deviceName.lowercased()
+        if lower.contains("xm6") || lower.contains("wh-1000xm6") {
+            return "wh-1000xm6"
+        }
+        if lower.contains("xm5") {
+            return lower.contains("wf-") ? "wf-1000xm5" : "wh-1000xm5"
+        }
+        if lower.contains("xm4") {
+            return lower.contains("wf-") ? "wf-1000xm4" : "wh-1000xm4"
+        }
+        if lower.contains("xm3") {
+            return "wh-1000xm3"
+        }
+        let direct = lower.replacingOccurrences(of: " ", with: "-")
+        if NSImage(named: direct) != nil {
+            return direct
+        }
+        return nil
+    }
+
     var body: some View {
-        if let image = NSImage(named: deviceName.lowercased().replacingOccurrences(of: " ", with: "-")) {
+        if let name = resolvedImageName, let image = NSImage(named: name) {
             Image(nsImage: image)
                 .resizable()
                 .aspectRatio(contentMode: .fit)

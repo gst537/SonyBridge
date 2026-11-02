@@ -6,6 +6,74 @@
 import AppKit
 import Combine
 import SwiftUI
+import Carbon
+
+// Global system-wide hotkeys:
+// ⌃ ⌥ ⌘ A : Cycle ANC Modes (Noise Cancelling -> Ambient Sound -> Off)
+// ⌃ ⌥ ⌘ V : Toggle Focus on Voice (when in Ambient mode)
+final class GlobalHotkeyManager {
+    static let shared = GlobalHotkeyManager()
+
+    private var hotKeyRefs: [EventHotKeyRef] = []
+    private let kHotKeyCycleANC: UInt32 = 101
+    private let kHotKeyToggleVoice: UInt32 = 102
+
+    func setup() {
+        var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { (_, inEvent, _) -> OSStatus in
+            var hotKeyID = EventHotKeyID()
+            let status = GetEventParameter(
+                inEvent,
+                EventParamName(kEventParamDirectObject),
+                EventParamType(typeEventHotKeyID),
+                nil,
+                MemoryLayout<EventHotKeyID>.size,
+                nil,
+                &hotKeyID
+            )
+            if status == noErr {
+                GlobalHotkeyManager.shared.handleHotKey(id: hotKeyID.id)
+            }
+            return noErr
+        }, 1, &eventType, nil, nil)
+
+        // 0x00 is 'A' (kVK_ANSI_A) with ⌃ ⌥ ⌘
+        registerHotKey(id: kHotKeyCycleANC, keyCode: 0x00, modifiers: UInt32(controlKey | optionKey | cmdKey))
+        // 0x09 is 'V' (kVK_ANSI_V) with ⌃ ⌥ ⌘
+        registerHotKey(id: kHotKeyToggleVoice, keyCode: 0x09, modifiers: UInt32(controlKey | optionKey | cmdKey))
+    }
+
+    private func registerHotKey(id: UInt32, keyCode: UInt32, modifiers: UInt32) {
+        let hotKeyID = EventHotKeyID(signature: OSType(0x584D3648), id: id) // 'XM6H'
+        var hotKeyRef: EventHotKeyRef?
+        let err = RegisterEventHotKey(keyCode, modifiers, hotKeyID, GetApplicationEventTarget(), 0, &hotKeyRef)
+        if err == noErr, let ref = hotKeyRef {
+            hotKeyRefs.append(ref)
+        }
+    }
+
+    private func handleHotKey(id: UInt32) {
+        DispatchQueue.main.async {
+            let model = HeadphonesModel.shared
+            guard model.connected else { return }
+
+            if id == self.kHotKeyCycleANC {
+                switch model.mode {
+                case .noiseCanceling:
+                    model.setMode(.ambientSound)
+                case .ambientSound:
+                    model.setMode(.off)
+                default:
+                    model.setMode(.noiseCanceling)
+                }
+            } else if id == self.kHotKeyToggleVoice {
+                if model.mode == .ambientSound && model.focusOnVoiceAvailable {
+                    model.setFocusOnVoice(!model.focusOnVoice)
+                }
+            }
+        }
+    }
+}
 
 // Installed once from AppDelegate; reads and drives the same HeadphonesModel as the window. The icon shows the
 // playback device next to the headphones (phone, computer, or its multipoint slot number), and the headphones
@@ -23,6 +91,7 @@ import SwiftUI
         guard instance == nil else { return }
         // The panel can open before the window has appeared, so don't wait for it to apply the theme.
         AppTheme.stored.applyToApp()
+        GlobalHotkeyManager.shared.setup()
         instance = MenuBarController()
     }
 
@@ -94,11 +163,29 @@ import SwiftUI
         let device = model.playbackDevice
         statusItem.button?.image = Self.icon(base: base, accessory: device.map(playbackSymbol(for:)))
         statusItem.button?.appearsDisabled = !model.connected
+
+        // Render battery percentage directly on menu bar
+        if model.connected && model.batteryLevel >= 0 {
+            let bolt = model.batteryCharging ? "⚡️" : ""
+            statusItem.button?.title = " \(bolt)\(model.batteryLevel)%"
+        } else {
+            statusItem.button?.title = ""
+        }
+
+        let modeDesc: String
+        switch model.mode {
+        case .noiseCanceling: modeDesc = "Noise Cancelling"
+        case .ambientSound: modeDesc = "Ambient Sound (Level \(model.ambientLevel))"
+        default: modeDesc = "Off"
+        }
+
         if let device = device {
             let name = device.name.isEmpty ? device.address : device.name
-            statusItem.button?.toolTip = "Playing on \(name)" + (model.playbackPinned ? " (fixed)" : "")
+            let batt = model.batteryLevel >= 0 ? " · \(model.batteryLevel)%" : ""
+            statusItem.button?.toolTip = "\(model.deviceName.isEmpty ? "XM6 Hub" : model.deviceName)\(batt) · \(modeDesc) [Playing on \(name)]"
         } else {
-            statusItem.button?.toolTip = model.connected ? model.deviceName : "SonyBridge"
+            let batt = model.batteryLevel >= 0 ? " · \(model.batteryLevel)%" : ""
+            statusItem.button?.toolTip = model.connected ? "\(model.deviceName)\(batt) · \(modeDesc)" : "XM6 Hub (Disconnected)"
         }
     }
 
@@ -162,8 +249,8 @@ import SwiftUI
             menu.addItem(connect)
         }
         menu.addItem(.separator())
-        menu.addItem(actionItem("Open SonyBridge", #selector(openWindow)))
-        menu.addItem(actionItem("Quit SonyBridge", #selector(quit), key: "q"))
+        menu.addItem(actionItem("Open XM6 Hub", #selector(openWindow)))
+        menu.addItem(actionItem("Quit XM6 Hub", #selector(quit), key: "q"))
     }
 
     @objc private func pinToThisMac() { model.pinPlaybackToThisMac() }

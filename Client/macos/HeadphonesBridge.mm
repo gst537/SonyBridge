@@ -49,6 +49,7 @@ static NSString *SHCNormalizedAddress(NSString *address) {
     // All device I/O runs on this serial queue. Bluetooth commands are stateful, and serializing reads with
     // writes also prevents a slow capability probe from racing a user action or dynamic refresh.
     dispatch_queue_t _cmdQueue;
+    IOBluetoothUserNotification *_connectNotification;
 }
 
 - (instancetype)init {
@@ -56,8 +57,26 @@ static NSString *SHCNormalizedAddress(NSString *address) {
         _bt = std::make_unique<BluetoothWrapper>(std::make_unique<MacOSBluetoothConnector>());
         _initialized = false;
         _cmdQueue = dispatch_queue_create("com.sonybridge.commands", DISPATCH_QUEUE_SERIAL);
+        _connectNotification = [IOBluetoothDevice registerForConnectNotifications:self selector:@selector(onBluetoothDeviceConnected:device:)];
     }
     return self;
+}
+
+- (void)dealloc {
+    if (_connectNotification) {
+        [_connectNotification unregister];
+        _connectNotification = nil;
+    }
+}
+
+- (void)onBluetoothDeviceConnected:(IOBluetoothUserNotification *)notification device:(IOBluetoothDevice *)device {
+    if (!device) return;
+    if (SHCLooksLikeSonyHeadset([device name]) && !self.connected) {
+        NSLog(@"[XM6 Hub] Detected connected Sony headset: %@. Auto-connecting...", [device name]);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            [[NSNotificationCenter defaultCenter] postNotificationName:@"XM6HubAutoConnectTriggered" object:nil];
+        });
+    }
 }
 
 - (BOOL)connected {
@@ -192,9 +211,10 @@ static NSString *SHCNormalizedAddress(NSString *address) {
 
 static BOOL SHCLooksLikeSonyHeadset(NSString *name) {
     if (name.length == 0) return NO;
-    NSArray<NSString *> *prefixes = @[@"WH-", @"WF-", @"WI-", @"MDR-", @"XB", @"LinkBuds", @"ULT"];
-    for (NSString *p in prefixes) {
-        if ([name hasPrefix:p] || [name containsString:p]) return YES;
+    NSString *lower = [name lowercaseString];
+    NSArray<NSString *> *keywords = @[@"wh-", @"wf-", @"wi-", @"mdr-", @"xb", @"linkbuds", @"ult", @"sony", @"xm6", @"xm5", @"xm4", @"xm3", @"1000x"];
+    for (NSString *k in keywords) {
+        if ([lower containsString:k]) return YES;
     }
     return NO;
 }

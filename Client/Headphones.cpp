@@ -118,7 +118,7 @@ bool Headphones::_isWh1000Xm6() const
 {
 	std::string name;
 	for (char c : this->_deviceName) name.push_back((char)std::tolower((unsigned char)c));
-	return name.find("wh-1000xm6") != std::string::npos || name.find("wh1000xm6") != std::string::npos;
+	return name.find("xm6") != std::string::npos || name.find("1000xm6") != std::string::npos || name.find("wh-1000xm6") != std::string::npos;
 }
 
 // Reads the per-earbud (and case) levels. Returns false if the device didn't answer this sub-type or
