@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=960, height=540" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #08090C;
+        --card-bg: rgba(22, 25, 33, 0.82);
+        --card-stroke: rgba(255, 255, 255, 0.12);
+        --accent: #3B82F6;
+        --accent-glow: rgba(59, 130, 246, 0.35);
+        --cyan: #06B6D4;
+        --text-primary: #FFFFFF;
+        --text-secondary: rgba(255, 255, 255, 0.85);
+        --text-tertiary: rgba(255, 255, 255, 0.72);
+        --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html, body {
+        margin: 0;
+        width: 960px;
+        height: 540px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: var(--font-stack);
+        -webkit-font-smoothing: antialiased;
+        color: var(--text-primary);
+      }
+      #stage {
+        width: 960px;
+        height: 540px;
+        position: relative;
+        background: radial-gradient(circle at 50% 15%, rgba(30, 41, 59, 0.6) 0%, rgba(8, 9, 12, 1) 75%);
+        overflow: hidden;
+      }
+
+      /* Desktop Stage Background Details */
+      .ambient-glow {
+        position: absolute;
+        width: 600px;
+        height: 350px;
+        left: 180px;
+        top: -100px;
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(6, 182, 212, 0.05) 45%, transparent 70%);
+        filter: blur(50px);
+        pointer-events: none;
+      }
+
+      /* macOS Menu Bar */
+      .menu-bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 960px;
+        height: 28px;
+        background: rgba(13, 15, 20, 0.85);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        z-index: 100;
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .menu-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--text-secondary);
+      }
+      .apple-icon {
+        width: 12px;
+        height: 12px;
+        fill: #FFFFFF;
+      }
+      .menu-item.active {
+        color: #FFFFFF;
+        font-weight: 600;
+      }
+      .menu-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--text-secondary);
+      }
+      .sony-hub-icon-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .sony-hub-icon-wrapper.active {
+        background: rgba(255, 255, 255, 0.15);
+        color: #FFFFFF;
+      }
+      .sony-icon-svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+      }
+      .status-dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #10B981;
+        box-shadow: 0 0 6px rgba(16, 185, 129, 0.8);
+      }
+
+      /* MacBook Notch */
+      .notch {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 140px;
+        height: 26px;
+        transform: translateX(-50%);
+        background: #000000;
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+        z-index: 110;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .camera-lens {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #0A0F1D;
+        box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.8), 0 0 1px rgba(255, 255, 255, 0.2);
+      }
+
+      /* Dynamic Island Notch HUD */
+      .notch-hud {
+        position: absolute;
+        top: 26px;
+        left: 50%;
+        width: 310px;
+        background: rgba(10, 12, 16, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 18px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(30px);
+        z-index: 105;
+        padding: 8px 12px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .hud-compact-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 8px;
+      }
+      .hud-device-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud-thumb {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+      }
+      .hud-title-wrap {
+        display: flex;
+        flex-direction: column;
+      }
+      .hud-model {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: #FFFFFF;
+      }
+      .hud-sub {
+        font-size: 9px;
+        color: #10B981;
+        font-weight: 500;
+      }
+      .hud-battery-badge {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 3px 6px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #E2E8F0;
+      }
+      .hud-battery-icon {
+        width: 12px;
+        height: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        border-radius: 2px;
+        padding: 1px;
+        position: relative;
+      }
+      .hud-battery-fill {
+        width: 90%;
+        height: 100%;
+        background: #10B981;
+        border-radius: 1px;
+      }
+      .hud-anc-pill {
+        background: rgba(59, 130, 246, 0.18);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        color: #60A5FA;
+        font-size: 9px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 5px;
+      }
+
+      /* HUD Expanded Quick Controls */
+      .hud-expanded-content {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        gap: 6px;
+        justify-content: space-between;
+      }
+      .anc-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 5px 0;
+        font-size: 9.5px;
+        font-weight: 500;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text-secondary);
+        border: 1px solid transparent;
+      }
+      .anc-btn.active {
+        background: rgba(59, 130, 246, 0.25);
+        border-color: rgba(59, 130, 246, 0.45);
+        color: #93C5FD;
+        font-weight: 600;
+      }
+
+      /* Menu Bar Popover Studio */
+      .studio-popover {
+        position: absolute;
+        top: 34px;
+        right: 24px;
+        width: 320px;
+        background: rgba(14, 17, 24, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 16px;
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(35px);
+        z-index: 105;
+        padding: 14px;
+        transform-origin: top right;
+      }
+      .popover-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .device-preview-card {
+        display: flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        padding: 10px 12px;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .device-img-box {
+        position: relative;
+        width: 58px;
+        height: 58px;
+        flex-shrink: 0;
+      }
+      .device-hero-img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .device-meta {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+      }
+      .device-name-row {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        margin-bottom: 2px;
+      }
+      .device-colorway-label {
+        font-size: 9.5px;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+      .swatches-row {
+        display: flex;
+        gap: 6px;
+      }
+      .swatch-dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        position: relative;
+      }
+      .swatch-dot.active::after {
+        content: "";
+        position: absolute;
+        top: -3px;
+        left: -3px;
+        right: -3px;
+        bottom: -3px;
+        border-radius: 50%;
+        border: 1.5px solid #3B82F6;
+      }
+      .swatch-blue { background: #1C2A44; }
+      .swatch-silver { background: #DAD6CE; }
+      .swatch-black { background: #202226; }
+
+      /* Equalizer Section */
+      .eq-container {
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 10px 10px 8px;
+      }
+      .eq-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .eq-title {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-tertiary);
+      }
+      .preset-badge {
+        font-size: 9.5px;
+        font-weight: 600;
+        padding: 2px 7px;
+        background: rgba(59, 130, 246, 0.18);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        color: #93C5FD;
+        border-radius: 5px;
+      }
+      .eq-sliders-row {
+        display: flex;
+        justify-content: space-between;
+        height: 72px;
+        align-items: flex-end;
+        padding: 0 4px;
+        position: relative;
+      }
+      .eq-zero-line {
+        position: absolute;
+        top: 36px;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.08);
+        pointer-events: none;
+      }
+      .eq-column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        flex: 1;
+      }
+      .eq-track {
+        width: 3px;
+        height: 52px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+        position: relative;
+      }
+      .eq-thumb {
+        position: absolute;
+        left: -4.5px;
+        bottom: 20px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #3B82F6;
+        box-shadow: 0 0 8px rgba(59, 130, 246, 0.7);
+        border: 1.5px solid #FFFFFF;
+      }
+      .eq-freq {
+        font-size: 8px;
+        color: var(--text-tertiary);
+        font-weight: 500;
+      }
+
+      /* Preset Pills Row */
+      .preset-chips {
+        display: flex;
+        gap: 4px;
+        margin-top: 8px;
+      }
+      .chip {
+        flex: 1;
+        text-align: center;
+        padding: 3px 0;
+        font-size: 8.5px;
+        font-weight: 500;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 5px;
+        color: var(--text-secondary);
+      }
+      .chip.active {
+        background: rgba(59, 130, 246, 0.2);
+        color: #93C5FD;
+        font-weight: 600;
+      }
+
+      /* Animated Cursor */
+      .virtual-cursor {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 18px;
+        height: 18px;
+        z-index: 200;
+        pointer-events: none;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+      }
+      .virtual-cursor svg {
+        width: 100%;
+        height: 100%;
+      }
+      .click-ripple {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid rgba(59, 130, 246, 0.8);
+        background: rgba(59, 130, 246, 0.2);
+        pointer-events: none;
+        z-index: 199;
+      }
+
+      /* Watermark / Brand Badge */
+      .brand-badge {
+        position: absolute;
+        bottom: 18px;
+        left: 24px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .brand-text {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: rgba(255, 255, 255, 0.90);
+      }
+      .brand-pill {
+        font-size: 9px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #E2E8F0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="stage"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="7.0"
+      data-width="960"
+      data-height="540"
+      data-fps="30"
+    >
+      <div id="ambientGlow" class="ambient-glow"></div>
+
+      <!-- Menu Bar -->
+      <div id="menuBar" class="menu-bar">
+        <div class="menu-left">
+          <svg class="apple-icon" viewBox="0 0 170 170">
+            <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.04-7.69-7.86-12.01-14.46-6.19-9.35-11.13-20.01-14.81-31.98-3.69-11.97-5.54-23.33-5.54-34.07 0-14.36 3.63-26.38 10.88-36.07 7.25-9.69 16.48-14.65 27.69-14.88 4.79 0 10.3 1.25 16.54 3.75 6.24 2.5 10.15 3.81 11.73 3.93 1.96-.24 6.06-1.63 12.3-4.18 6.24-2.55 11.66-3.76 16.27-3.63 12.44.68 22.5 4.96 30.18 12.83-10.87 6.53-16.19 15.54-15.96 27.04.22 9.04 3.72 16.8 10.5 23.29 6.78 6.49 14.84 10.3 24.18 11.45-2.06 6.31-4.78 12.63-8.15 18.96zM119.22 31.81c0-7.39 2.66-14.28 7.97-20.67 5.31-6.39 11.83-10.43 19.56-12.14.32 1.3.49 2.5.49 3.59 0 7.39-2.82 14.44-8.47 21.15-5.65 6.71-12.23 10.57-19.74 11.58-.22-1.09-.34-2.26-.34-3.51z"/>
+          </svg>
+          <span class="menu-item active">Sony Hub</span>
+          <span class="menu-item">Device</span>
+          <span class="menu-item">Equalizer</span>
+          <span class="menu-item">Window</span>
+        </div>
+        <div class="menu-right">
+          <div id="sonyHubMenuIcon" class="sony-hub-icon-wrapper">
+            <svg class="sony-icon-svg" viewBox="0 0 24 24">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z" opacity="0.3"/>
+              <path d="M12 3a9 9 0 0 0-9 9v4a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5.05A7 7 0 0 1 12 5a7 7 0 0 1 6.95 6H17a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-4a9 9 0 0 0-9-9z"/>
+            </svg>
+            <div class="status-dot"></div>
+          </div>
+          <span>94%</span>
+          <span>Tue 1:15 PM</span>
+        </div>
+      </div>
+
+      <!-- MacBook Notch -->
+      <div id="macNotch" class="notch">
+        <div class="camera-lens"></div>
+      </div>
+
+      <!-- Dynamic Island Notch HUD -->
+      <div id="notchHud" class="notch-hud" data-layout-allow-overflow>
+        <div class="hud-compact-row">
+          <div class="hud-device-info">
+            <img class="hud-thumb" src="assets/wh-1000xm6-thumb.png" alt="Headphone" />
+            <div class="hud-title-wrap">
+              <span class="hud-model">WH-1000XM6</span>
+              <span class="hud-sub">Connected · Ready</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <div class="hud-anc-pill" id="hudAncPill">Noise Canceling</div>
+            <div class="hud-battery-badge">
+              <div class="hud-battery-icon"><div class="hud-battery-fill"></div></div>
+              <span>94%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Expanded controls inside Notch HUD -->
+        <div id="hudExpanded" class="hud-expanded-content">
+          <div class="anc-btn active" id="btnNc">✓ Noise Canceling</div>
+          <div class="anc-btn" id="btnAmb">Ambient Sound</div>
+          <div class="anc-btn" id="btnOff">Off</div>
+        </div>
+      </div>
+
+      <!-- Sony Hub Menu Bar Studio Popover -->
+      <div id="studioPopover" class="studio-popover">
+        <div class="popover-header">
+          <span style="font-size: 11px; font-weight: 600; color: #FFFFFF;">Sony Hub</span>
+          <span style="font-size: 9px; color: #10B981; font-weight: 600; background: rgba(16, 185, 129, 0.15); padding: 2px 6px; border-radius: 4px;">Connected</span>
+        </div>
+
+        <!-- Device Card with Finish Swatches -->
+        <div class="device-preview-card">
+          <div class="device-img-box">
+            <img id="popoverImgBlue" class="device-hero-img" src="assets/wh-1000xm6-blue.png" alt="WH-1000XM6 Blue" />
+            <img id="popoverImgSilver" class="device-hero-img" src="assets/wh-1000xm6-silver.png" alt="WH-1000XM6 Silver" />
+          </div>
+          <div class="device-meta">
+            <span class="device-name-row">WH-1000XM6</span>
+            <span id="finishLabel" class="device-colorway-label">Finish: Midnight Blue</span>
+            <div class="swatches-row">
+              <div id="swatchBlue" class="swatch-dot swatch-blue active"></div>
+              <div id="swatchSilver" class="swatch-dot swatch-silver"></div>
+              <div id="swatchBlack" class="swatch-dot swatch-black"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10-Band Equalizer Card -->
+        <div class="eq-container">
+          <div class="eq-header">
+            <span class="eq-title">10-Band Hardware EQ</span>
+            <span id="currentPresetName" class="preset-badge">Flat (0 dB)</span>
+          </div>
+          <div class="eq-sliders-row">
+            <div class="eq-zero-line"></div>
+            <!-- 10 Frequencies: 31, 62, 125, 250, 500, 1k, 2k, 4k, 8k, 16k -->
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb0" class="eq-thumb"></div></div><span class="eq-freq">31</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb1" class="eq-thumb"></div></div><span class="eq-freq">62</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb2" class="eq-thumb"></div></div><span class="eq-freq">125</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb3" class="eq-thumb"></div></div><span class="eq-freq">250</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb4" class="eq-thumb"></div></div><span class="eq-freq">500</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb5" class="eq-thumb"></div></div><span class="eq-freq">1k</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb6" class="eq-thumb"></div></div><span class="eq-freq">2k</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb7" class="eq-thumb"></div></div><span class="eq-freq">4k</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb8" class="eq-thumb"></div></div><span class="eq-freq">8k</span></div>
+            <div class="eq-column"><div class="eq-track"><div id="eqThumb9" class="eq-thumb"></div></div><span class="eq-freq">16k</span></div>
+          </div>
+          <div class="preset-chips">
+            <div id="chipFlat" class="chip active">Flat</div>
+            <div id="chipBass" class="chip">Bass Boost</div>
+            <div id="chipCinema" class="chip">Cinema</div>
+            <div id="chipVocal" class="chip">Vocal</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Watermark Brand Stamp -->
+      <div id="brandBadge" class="brand-badge">
+        <span class="brand-text">Sony Hub</span>
+        <span class="brand-pill">Native macOS</span>
+      </div>
+
+      <!-- Virtual Cursor -->
+      <div id="virtualCursor" class="virtual-cursor">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 2l14 11-6.5 1.5 4 7.5-2.5 1.5-4-7.5-5 5V2z" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
+        </svg>
+      </div>
+
+      <!-- Click Ripple -->
+      <div id="clickRipple" class="click-ripple"></div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Initial layout setup via GSAP
+      gsap.set("#notchHud", { xPercent: -50, y: -60, scale: 0.9, opacity: 0 });
+      gsap.set("#hudExpanded", { opacity: 0, height: 0, overflow: "hidden" });
+      gsap.set("#studioPopover", { opacity: 0, y: -20, scale: 0.95, pointerEvents: "none" });
+      gsap.set("#popoverImgSilver", { opacity: 0 });
+      gsap.set("#virtualCursor", { opacity: 0, x: 480, y: 280 });
+      gsap.set("#clickRipple", { opacity: 0, scale: 0 });
+
+      // ============================================
+      // BEAT 1 (0.0s - 1.6s): NOTCH HUD ENTRANCE
+      // ============================================
+      tl.to("#notchHud", {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        duration: 0.8,
+        ease: "elastic.out(1, 0.75)"
+      }, 0.3);
+
+      // ============================================
+      // BEAT 2 (1.6s - 3.2s): CURSOR HOVER & HUD EXPAND
+      // ============================================
+      tl.to("#virtualCursor", {
+        opacity: 1,
+        x: 480,
+        y: 50,
+        duration: 0.7,
+        ease: "power2.out"
+      }, 1.4);
+
+      // Notch HUD expands to show 3 ANC buttons
+      tl.to("#hudExpanded", {
+        opacity: 1,
+        height: 32,
+        duration: 0.35,
+        ease: "power2.out"
+      }, 1.9);
+
+      // Cursor moves to Ambient Sound button
+      tl.to("#virtualCursor", {
+        x: 485,
+        y: 65,
+        duration: 0.4,
+        ease: "power2.inOut"
+      }, 2.4);
+
+      // Click ripple on Ambient button
+      tl.set("#clickRipple", { x: 473, y: 53, opacity: 1, scale: 0 }, 2.8);
+      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.35, ease: "power2.out" }, 2.8);
+      
+      // Button states switch
+      tl.to("#btnNc", { backgroundColor: "rgba(255, 255, 255, 0.06)", color: "rgba(255, 255, 255, 0.65)", borderColor: "transparent", duration: 0.1 }, 2.85);
+      tl.to("#btnAmb", { backgroundColor: "rgba(59, 130, 246, 0.25)", color: "#93C5FD", borderColor: "rgba(59, 130, 246, 0.45)", duration: 0.1 }, 2.85);
+      tl.set("#hudAncPill", { textContent: "Ambient (12)", color: "#38BDF8" }, 2.85);
+
+      // ============================================
+      // BEAT 3 (3.2s - 4.9s): MENU BAR POPOVER & 10-BAND EQ
+      // ============================================
+      tl.to("#virtualCursor", {
+        x: 882,
+        y: 14,
+        duration: 0.6,
+        ease: "power2.inOut"
+      }, 3.1);
+
+      tl.to("#notchHud", {
+        y: -40,
+        opacity: 0.3,
+        duration: 0.5,
+        ease: "power2.in"
+      }, 3.3);
+
+      // Click menu bar icon
+      tl.set("#clickRipple", { x: 870, y: 2, opacity: 1, scale: 0 }, 3.7);
+      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 3.7);
+      tl.set("#sonyHubMenuIcon", { className: "+=active" }, 3.7);
+
+      // Popover animates open
+      tl.to("#studioPopover", {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.45,
+        ease: "back.out(1.4)"
+      }, 3.75);
+
+      // Cursor moves down to Bass Boost preset pill
+      tl.to("#virtualCursor", {
+        x: 740,
+        y: 288,
+        duration: 0.5,
+        ease: "power2.inOut"
+      }, 4.0);
+
+      // Click Bass Boost
+      tl.set("#clickRipple", { x: 728, y: 276, opacity: 1, scale: 0 }, 4.5);
+      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 4.5);
+      tl.to("#chipFlat", { className: "-=active", duration: 0.1 }, 4.5);
+      tl.to("#chipBass", { className: "+=active", duration: 0.1 }, 4.5);
+      tl.set("#currentPresetName", { textContent: "Bass Boost (+6 dB)" }, 4.5);
+
+      // Animate 10-Band EQ thumbs using y transform
+      const bassOffsetsY = [-18, -16, -10, -4, -1, 0, -2, -5, -10, -14];
+      bassOffsetsY.forEach((val, i) => {
+        tl.to(`#eqThumb${i}`, {
+          y: val,
+          duration: 0.4,
+          ease: "elastic.out(1, 0.7)",
+          boxShadow: "0 0 12px rgba(59, 130, 246, 0.9)"
+        }, 4.5 + i * 0.02);
+      });
+
+      // ============================================
+      // BEAT 4 (4.9s - 6.5s): COLORWAY FINISH TRANSITION
+      // ============================================
+      tl.to("#virtualCursor", {
+        x: 768,
+        y: 114,
+        duration: 0.5,
+        ease: "power2.inOut"
+      }, 4.9);
+
+      // Click Silver swatch
+      tl.set("#clickRipple", { x: 756, y: 102, opacity: 1, scale: 0 }, 5.4);
+      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 5.4);
+      tl.set("#swatchBlue", { className: "-=active" }, 5.4);
+      tl.set("#swatchSilver", { className: "+=active" }, 5.4);
+      tl.set("#finishLabel", { textContent: "Finish: Platinum Silver" }, 5.4);
+
+      // Crossfade headphone image from Midnight Blue to Platinum Silver
+      tl.to("#popoverImgBlue", { opacity: 0, scale: 0.95, duration: 0.4, ease: "power2.out" }, 5.4);
+      tl.to("#popoverImgSilver", { opacity: 1, scale: 1.0, duration: 0.4, ease: "power2.out" }, 5.4);
+
+      // Settle and fade cursor out before loop
+      tl.to("#virtualCursor", { opacity: 0, duration: 0.4, ease: "power2.out" }, 6.0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

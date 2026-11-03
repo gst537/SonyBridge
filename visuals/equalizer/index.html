@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1600, height=900" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #07080B;
+        --card-bg: rgba(18, 21, 28, 0.82);
+        --card-border: rgba(255, 255, 255, 0.12);
+        --accent-blue: #3B82F6;
+        --accent-cyan: #06B6D4;
+        --text-primary: #FFFFFF;
+        --text-secondary: rgba(255, 255, 255, 0.88);
+        --text-tertiary: rgba(255, 255, 255, 0.72);
+        --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html, body {
+        margin: 0;
+        width: 1600px;
+        height: 900px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: var(--font-stack);
+        -webkit-font-smoothing: antialiased;
+        color: var(--text-primary);
+      }
+      #stage {
+        width: 1600px;
+        height: 900px;
+        position: relative;
+        background: radial-gradient(circle at 50% 10%, rgba(30, 41, 59, 0.65) 0%, rgba(7, 8, 11, 1) 75%);
+        overflow: hidden;
+        padding: 50px 80px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Ambient Stage Glows */
+      .glow-center {
+        position: absolute;
+        width: 800px;
+        height: 500px;
+        top: 50px;
+        left: 400px;
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.12) 0%, rgba(6, 182, 212, 0.05) 40%, transparent 70%);
+        filter: blur(90px);
+        pointer-events: none;
+      }
+
+      /* Header Bar */
+      .stage-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 36px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 20px;
+        z-index: 10;
+      }
+      .header-titles {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .category-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(6, 182, 212, 0.18);
+        border: 1px solid rgba(6, 182, 212, 0.38);
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #67E8F9;
+        width: fit-content;
+      }
+      .main-title {
+        font-size: 38px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: #FFFFFF;
+      }
+      .main-sub {
+        font-size: 16px;
+        color: var(--text-secondary);
+        font-weight: 400;
+      }
+      .header-badges {
+        display: flex;
+        gap: 12px;
+      }
+      .badge-item {
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      /* Showcase Grid */
+      .showcase-grid {
+        display: grid;
+        grid-template-columns: 560px 1fr;
+        gap: 50px;
+        flex-grow: 1;
+        align-items: center;
+        z-index: 10;
+      }
+
+      /* Left Side: Recreated Popover Studio Card */
+      .popover-card-container {
+        background: rgba(14, 17, 24, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 24px;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(40px);
+        padding: 24px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      /* Popover Header */
+      .pop-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .pop-title {
+        font-size: 15px;
+        font-weight: 600;
+        color: #FFFFFF;
+        letter-spacing: -0.01em;
+      }
+      .pop-connected-chip {
+        font-size: 12px;
+        color: #10B981;
+        font-weight: 600;
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        padding: 3px 8px;
+        border-radius: 6px;
+      }
+
+      /* Device Hero Preview */
+      .device-box {
+        display: flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 12px 18px;
+        gap: 16px;
+      }
+      .device-img {
+        width: 72px;
+        height: 72px;
+        object-fit: contain;
+      }
+      .device-info-col {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        flex-grow: 1;
+      }
+      .device-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: #FFFFFF;
+      }
+      .device-finish-text {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+      }
+      .swatches {
+        display: flex;
+        gap: 8px;
+      }
+      .swatch {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        position: relative;
+      }
+      .swatch.active::after {
+        content: "";
+        position: absolute;
+        top: -3px;
+        left: -3px;
+        right: -3px;
+        bottom: -3px;
+        border-radius: 50%;
+        border: 2px solid #3B82F6;
+      }
+      .sw-blue { background: #1C2A44; }
+      .sw-silver { background: #DAD6CE; }
+      .sw-black { background: #202226; }
+
+      /* ANC Mode Segmented Control */
+      .anc-segment-box {
+        display: flex;
+        background: rgba(0, 0, 0, 0.35);
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .anc-tab {
+        flex: 1;
+        text-align: center;
+        padding: 7px 0;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 8px;
+        color: var(--text-secondary);
+      }
+      .anc-tab.active {
+        background: rgba(59, 130, 246, 0.3);
+        border: 1px solid rgba(59, 130, 246, 0.5);
+        color: #93C5FD;
+      }
+
+      /* 10-Band EQ Section */
+      .eq-section-box {
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 16px 14px 12px;
+      }
+      .eq-bar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+      }
+      .eq-sec-title {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-tertiary);
+      }
+      .eq-active-preset {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: rgba(59, 130, 246, 0.22);
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        color: #93C5FD;
+      }
+      .sliders-row {
+        display: flex;
+        justify-content: space-between;
+        height: 100px;
+        align-items: flex-end;
+        position: relative;
+        padding: 0 4px;
+      }
+      .eq-midline {
+        position: absolute;
+        top: 50px;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .col-slider {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        flex: 1;
+      }
+      .slider-track {
+        width: 4px;
+        height: 76px;
+        background: rgba(255, 255, 255, 0.12);
+        border-radius: 2px;
+        position: relative;
+      }
+      .slider-thumb {
+        position: absolute;
+        left: -5px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #3B82F6;
+        box-shadow: 0 0 10px rgba(59, 130, 246, 0.85);
+        border: 2px solid #FFFFFF;
+      }
+      .col-label {
+        font-size: 10px;
+        color: var(--text-tertiary);
+        font-weight: 600;
+      }
+
+      /* Preset Pills */
+      .preset-row {
+        display: flex;
+        gap: 6px;
+        margin-top: 12px;
+      }
+      .preset-tag {
+        flex: 1;
+        text-align: center;
+        padding: 5px 0;
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-secondary);
+      }
+      .preset-tag.active {
+        background: rgba(59, 130, 246, 0.25);
+        color: #93C5FD;
+        border: 1px solid rgba(59, 130, 246, 0.4);
+      }
+
+      /* Multipoint Strip */
+      .multipoint-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px;
+        padding: 10px 14px;
+      }
+      .mp-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+      .mp-icon {
+        width: 14px;
+        height: 14px;
+        fill: #93C5FD;
+      }
+      .mp-status {
+        font-size: 11px;
+        color: #10B981;
+        font-weight: 600;
+      }
+
+      /* Right Side: Architecture & Features */
+      .arch-column {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .feature-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 20px;
+        padding: 24px 28px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+      }
+      .feature-card-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(59, 130, 246, 0.2);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .feature-card-icon svg {
+        width: 22px;
+        height: 22px;
+        fill: #93C5FD;
+      }
+      .feature-card-content {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .fc-title {
+        font-size: 17px;
+        font-weight: 700;
+        color: #FFFFFF;
+      }
+      .fc-desc {
+        font-size: 13.5px;
+        color: var(--text-secondary);
+        line-height: 1.45;
+      }
+      .supported-chips {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .support-pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #E2E8F0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="stage"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="3.0"
+      data-width="1600"
+      data-height="900"
+      data-fps="30"
+    >
+      <div id="glowCenter" class="glow-center"></div>
+
+      <!-- Header -->
+      <div id="header" class="stage-header">
+        <div class="header-titles">
+          <div class="category-pill">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+            </svg>
+            Studio Audio DSP
+          </div>
+          <h1 class="main-title">10-Band Equalizer & Menu Bar Controls</h1>
+          <p class="main-sub">Direct hardware DSP modulation, custom sound profiles, and instantaneous audio routing.</p>
+        </div>
+        <div class="header-badges">
+          <div class="badge-item">WH-1000XM6 · XM5 · XM4</div>
+          <div class="badge-item">Option+Click ANC Cycle</div>
+          <div class="badge-item">Sony Hub</div>
+        </div>
+      </div>
+
+      <!-- Main Showcase Grid -->
+      <div id="showcaseGrid" class="showcase-grid">
+        <!-- Recreated macOS Menu Bar Studio Popover -->
+        <div id="popoverCard" class="popover-card-container">
+          <div class="pop-header-row">
+            <span class="pop-title">Sony Hub Studio</span>
+            <span class="pop-connected-chip">Connected · 94%</span>
+          </div>
+
+          <!-- Device Card -->
+          <div class="device-box">
+            <img class="device-img" src="assets/wh-1000xm6-blue.png" alt="WH-1000XM6 Midnight Blue" />
+            <div class="device-info-col">
+              <span class="device-name">WH-1000XM6</span>
+              <span class="device-finish-text">Finish: Midnight Blue</span>
+              <div class="swatches">
+                <div class="swatch sw-blue active"></div>
+                <div class="swatch sw-silver"></div>
+                <div class="swatch sw-black"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Noise Control Segment -->
+          <div class="anc-segment-box">
+            <div class="anc-tab active">Noise Canceling</div>
+            <div class="anc-tab">Ambient Sound</div>
+            <div class="anc-tab">Off</div>
+          </div>
+
+          <!-- 10-Band EQ Section -->
+          <div class="eq-section-box">
+            <div class="eq-bar-header">
+              <span class="eq-sec-title">10-Band Hardware Equalizer</span>
+              <span class="eq-active-preset">Bass Boost (+6 dB)</span>
+            </div>
+            <div class="sliders-row">
+              <div class="eq-midline"></div>
+              <!-- 10 sliders with bass boost curve -->
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 56px;"></div></div><span class="col-label">31</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 52px;"></div></div><span class="col-label">62</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 44px;"></div></div><span class="col-label">125</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 34px;"></div></div><span class="col-label">250</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 30px;"></div></div><span class="col-label">500</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 30px;"></div></div><span class="col-label">1k</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 34px;"></div></div><span class="col-label">2k</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 40px;"></div></div><span class="col-label">4k</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 46px;"></div></div><span class="col-label">8k</span></div>
+              <div class="col-slider"><div class="slider-track"><div class="slider-thumb" style="bottom: 50px;"></div></div><span class="col-label">16k</span></div>
+            </div>
+            <div class="preset-row">
+              <div class="preset-tag">Flat</div>
+              <div class="preset-tag active">Bass Boost</div>
+              <div class="preset-tag">Cinema</div>
+              <div class="preset-tag">Vocal</div>
+              <div class="preset-tag">Custom</div>
+            </div>
+          </div>
+
+          <!-- Bluetooth Multipoint Switcher -->
+          <div class="multipoint-box">
+            <div class="mp-left">
+              <svg class="mp-icon" viewBox="0 0 24 24"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
+              <span>Multipoint: MacBook Pro + iPhone 16 Pro</span>
+            </div>
+            <span class="mp-status">Active</span>
+          </div>
+        </div>
+
+        <!-- Right Side: Architecture & Deep Technical Benefits -->
+        <div id="archColumn" class="arch-column">
+          <div class="feature-card">
+            <div class="feature-card-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+            <div class="feature-card-content">
+              <span class="fc-title">Direct Hardware DSP Modulation</span>
+              <span class="fc-desc">Changes take effect directly on the Sony headphone DSP processor. Your equalized sound profile persists even when switching devices or unplugging.</span>
+              <div class="supported-chips">
+                <span class="support-pill">10 Bands (XM6)</span>
+                <span class="support-pill">5 Bands + ClearBass (XM5/XM4)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-card-icon">
+              <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+            </div>
+            <div class="feature-card-content">
+              <span class="fc-title">Option + Click Fast ANC Toggle</span>
+              <span class="fc-desc">Hold ⌥ Option and click the menu bar icon to instantly cycle Noise Canceling → Ambient Sound → Off without ever opening a window.</span>
+              <div class="supported-chips">
+                <span class="support-pill">⌥ + Left Click</span>
+                <span class="support-pill">⌃ ⌥ ⌘ A (Global Shortcut)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-card-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm0-4H9V7h2v5z"/></svg>
+            </div>
+            <div class="feature-card-content">
+              <span class="fc-title">Polite Socket Yielding</span>
+              <span class="fc-desc">Sony headphones allow only one active command channel at a time. Sony Hub detects when you open the mobile Sound Connect app and releases the socket cleanly.</span>
+              <div class="supported-chips">
+                <span class="support-pill">Auto Re-attach</span>
+                <span class="support-pill">Coexists with Mobile App</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      tl.from("#popoverCard", { opacity: 0, y: 20, duration: 0.8, ease: "power2.out" }, 0.2);
+      tl.from("#archColumn", { opacity: 0, y: 20, duration: 0.8, ease: "power2.out" }, 0.4);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(1.5);
+    </script>
+  </body>
+</html>

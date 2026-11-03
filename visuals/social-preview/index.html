@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1280, height=640" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #07080B;
+        --card-bg: rgba(18, 22, 30, 0.85);
+        --card-border: rgba(255, 255, 255, 0.14);
+        --accent-blue: #3B82F6;
+        --accent-cyan: #06B6D4;
+        --text-primary: #FFFFFF;
+        --text-secondary: rgba(255, 255, 255, 0.88);
+        --text-tertiary: rgba(255, 255, 255, 0.72);
+        --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html, body {
+        margin: 0;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+        background: var(--ground);
+        font-family: var(--font-stack);
+        -webkit-font-smoothing: antialiased;
+        color: var(--text-primary);
+      }
+      #stage {
+        width: 1280px;
+        height: 640px;
+        position: relative;
+        background: radial-gradient(circle at 50% 25%, rgba(30, 41, 59, 0.85) 0%, rgba(7, 8, 11, 1) 80%);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 44px 50px 36px;
+      }
+
+      /* Ambient Light Cones */
+      .light-cone {
+        position: absolute;
+        width: 800px;
+        height: 450px;
+        top: -120px;
+        left: 240px;
+        background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.16) 0%, rgba(6, 182, 212, 0.06) 50%, transparent 75%);
+        filter: blur(80px);
+        pointer-events: none;
+      }
+
+      /* Top Brand Hero */
+      .brand-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        z-index: 10;
+        gap: 8px;
+      }
+      .tag-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(59, 130, 246, 0.18);
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #93C5FD;
+      }
+      .brand-title {
+        font-size: 52px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+        background: linear-gradient(135deg, #FFFFFF 30%, #93C5FD 75%, #38BDF8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .brand-tagline {
+        font-size: 18px;
+        font-weight: 400;
+        color: var(--text-secondary);
+        max-width: 680px;
+      }
+
+      /* Center Stage: Flanked Headphones & Floating Notch HUD */
+      .center-stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        position: relative;
+        z-index: 10;
+        height: 250px;
+      }
+      .headphone-flank {
+        position: absolute;
+        width: 250px;
+        height: 250px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .flank-left {
+        left: 60px;
+      }
+      .flank-right {
+        right: 60px;
+      }
+      .flank-img {
+        width: 230px;
+        height: 230px;
+        object-fit: contain;
+        filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.85));
+      }
+
+      /* Floating Notch HUD Card */
+      .floating-notch-card {
+        background: rgba(14, 17, 24, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 24px;
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        padding: 20px 24px;
+        width: 440px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        backdrop-filter: blur(30px);
+        position: relative;
+      }
+      .notch-housing {
+        width: 150px;
+        height: 24px;
+        background: #000000;
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+        margin: -20px auto 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .notch-lens {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #0B111F;
+        box-shadow: 0 0 1px rgba(255, 255, 255, 0.3);
+      }
+      .hud-header-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .hud-dev-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .hud-hp-thumb {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+      }
+      .hud-model-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #FFFFFF;
+      }
+      .hud-model-sub {
+        font-size: 11px;
+        font-weight: 600;
+        color: #10B981;
+      }
+      .hud-right-stats {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .hud-stat-pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(59, 130, 246, 0.22);
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        color: #93C5FD;
+      }
+      .hud-battery-pill {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #F1F5F9;
+      }
+      .quick-actions-bar {
+        display: flex;
+        gap: 8px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding-top: 12px;
+      }
+      .quick-btn {
+        flex: 1;
+        text-align: center;
+        padding: 7px 0;
+        font-size: 11.5px;
+        font-weight: 600;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text-secondary);
+      }
+      .quick-btn.active {
+        background: rgba(59, 130, 246, 0.28);
+        border: 1px solid rgba(59, 130, 246, 0.5);
+        color: #93C5FD;
+      }
+
+      /* Bottom Feature Badges & URL */
+      .bottom-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 20px;
+        z-index: 10;
+      }
+      .feature-tags-group {
+        display: flex;
+        gap: 12px;
+      }
+      .feature-tag-chip {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 6px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+      .repo-url-badge {
+        font-size: 13px;
+        font-weight: 600;
+        color: #93C5FD;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .repo-url-badge svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="stage"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="3.0"
+      data-width="1280"
+      data-height="640"
+      data-fps="30"
+    >
+      <div id="lightCone" class="light-cone"></div>
+
+      <!-- Header -->
+      <div id="brandHero" class="brand-hero">
+        <div class="tag-chip">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm0-4H9V7h2v5z"/>
+          </svg>
+          Open Source macOS Utility
+        </div>
+        <h1 class="brand-title">Sony Hub</h1>
+        <p class="brand-tagline">AirPods-style menu bar and Dynamic Island controls for Sony headphones on macOS.</p>
+      </div>
+
+      <!-- Center Stage -->
+      <div id="centerStage" class="center-stage">
+        <!-- Left Flank: WH-1000XM6 Midnight Blue -->
+        <div id="flankLeft" class="headphone-flank flank-left">
+          <img class="flank-img" src="assets/wh-1000xm6-blue.png" alt="WH-1000XM6 Blue" />
+        </div>
+
+        <!-- Center: Floating Dynamic Island Notch HUD -->
+        <div id="floatingCard" class="floating-notch-card">
+          <div class="notch-housing"><div class="notch-lens"></div></div>
+          <div class="hud-header-line">
+            <div class="hud-dev-info">
+              <img class="hud-hp-thumb" src="assets/wh-1000xm6-silver.png" alt="WH-1000XM6 Silver" />
+              <div>
+                <div class="hud-model-title">WH-1000XM6 · Platinum Silver</div>
+                <div class="hud-model-sub">Connected · Active</div>
+              </div>
+            </div>
+            <div class="hud-right-stats">
+              <div class="hud-stat-pill">Noise Canceling</div>
+              <div class="hud-battery-pill">⚡ 94%</div>
+            </div>
+          </div>
+          <div class="quick-actions-bar">
+            <div class="quick-btn active">✓ Noise Canceling</div>
+            <div class="quick-btn">Ambient Sound</div>
+            <div class="quick-btn">Off</div>
+          </div>
+        </div>
+
+        <!-- Right Flank: WH-1000XM6 Platinum Silver -->
+        <div id="flankRight" class="headphone-flank flank-right">
+          <img class="flank-img" src="assets/wh-1000xm6-silver.png" alt="WH-1000XM6 Silver" />
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div id="bottomBar" class="bottom-bar">
+        <div class="feature-tags-group">
+          <div class="feature-tag-chip">10-Band Hardware EQ</div>
+          <div class="feature-tag-chip">Dynamic Island Notch HUD</div>
+          <div class="feature-tag-chip">Option+Click Fast Cycle</div>
+          <div class="feature-tag-chip">Bluetooth Multipoint</div>
+        </div>
+        <div class="repo-url-badge">
+          <svg viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+          <span>github.com/gst537/SonyBridge</span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      tl.from("#brandHero", { opacity: 0, y: -20, duration: 0.8, ease: "power2.out" }, 0.2);
+      tl.from("#flankLeft", { opacity: 0, x: -30, duration: 0.8, ease: "power2.out" }, 0.3);
+      tl.from("#flankRight", { opacity: 0, x: 30, duration: 0.8, ease: "power2.out" }, 0.3);
+      tl.from("#floatingCard", { opacity: 0, y: 20, scale: 0.95, duration: 0.8, ease: "power2.out" }, 0.4);
+      tl.from("#bottomBar", { opacity: 0, y: 15, duration: 0.8, ease: "power2.out" }, 0.5);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(1.5);
+    </script>
+  </body>
+</html>
