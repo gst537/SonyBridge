@@ -16,13 +16,13 @@ public:
     MacOSBluetoothConnector();
     ~MacOSBluetoothConnector();
     static void connectToMac(MacOSBluetoothConnector* MacOSBluetoothConnector, std::promise<void> connectPromise) noexcept(false);
-    virtual void connect(const std::string& addrStr) noexcept(false);
-    virtual int send(char* buf, size_t length) noexcept(false);
-    virtual int recv(char* buf, size_t length) noexcept(false);
-    virtual void disconnect() noexcept;
-    virtual bool isConnected() noexcept;
-    virtual void closeConnection();
-    virtual SonyProtocolVersion getProtocolVersion() noexcept;
+    void connect(const std::string& addrStr) noexcept(false) override;
+    int send(char* buf, size_t length) noexcept(false) override;
+    int recv(char* buf, size_t length) noexcept(false) override;
+    void disconnect() noexcept override;
+    bool isConnected() noexcept override;
+    void closeConnection();
+    SonyProtocolVersion getProtocolVersion() noexcept override;
 
     // Called by the Objective-C RFCOMM delegate when the peer closes the channel. Delegate callbacks
     // are delivered on the main thread's run loop (the connector thread never pumps one), so this
@@ -39,7 +39,7 @@ public:
     // at most MAX_BLUETOOTH_MESSAGE_SIZE; 16 of them is far more than any legitimate burst.
     static constexpr size_t RECEIVE_BUFFER_CAP = MAX_BLUETOOTH_MESSAGE_SIZE * 16;
 
-    virtual std::vector<BluetoothDevice> getConnectedDevices() noexcept(false);
+    std::vector<BluetoothDevice> getConnectedDevices() noexcept(false) override;
     std::deque<std::vector<unsigned char>> receivedBytes;
     std::mutex receiveDataMutex;
     std::condition_variable receiveDataConditionVariable;

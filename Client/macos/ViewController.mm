@@ -1,27 +1,38 @@
 //
 //  ViewController.mm
+//  SonyHub
 //  Thin AppKit host: the storyboard instantiates this controller; it swaps its content for the
-//  SwiftUI interface (built in ContentView.swift, exposed via the generated -Swift.h header).
+//  modern SwiftUI interface (built in ContentView.swift, exposed via HeadphonesUIFactory).
 //
 
 #import "ViewController.h"
 #import "SonyHeadphonesClient-Swift.h"
+
+@interface ViewController ()
+@property (nonatomic, assign) BOOL windowConfigured;
+@end
 
 @implementation ViewController
 
 - (void)viewDidLoad {
     [super viewDidLoad];
 
-    // Drop the legacy storyboard controls; the SwiftUI view takes over the whole content area.
+    // Drop legacy storyboard controls; the modern SwiftUI hierarchy owns the view hierarchy.
     for (NSView *subview in [self.view.subviews copy]) {
         [subview removeFromSuperview];
     }
 
     NSViewController *ui = [HeadphonesUIFactory makeViewController];
     [self addChildViewController:ui];
-    ui.view.frame = self.view.bounds;
-    ui.view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    ui.view.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:ui.view];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [ui.view.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [ui.view.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [ui.view.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [ui.view.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
 }
 
 - (void)viewWillAppear {
@@ -30,20 +41,22 @@
     NSWindow *window = self.view.window;
     if (!window) return;
 
-    // The storyboard pins the window to a small fixed size; open it up to a tall portrait layout that the
-    // user can widen into two columns. The size they leave it at is remembered. Appearance comes from the
-    // selected theme (ContentView sets NSApp.appearance), so the window must not force one of its own.
     window.contentMinSize = NSMakeSize(360, 500);
     window.contentMaxSize = NSMakeSize(1200, CGFLOAT_MAX);
-    window.styleMask |= NSWindowStyleMaskResizable;
-    if (![window setFrameUsingName:@"SonyBridgeMain"]) {
-        CGFloat visibleHeight = NSHeight(window.screen.visibleFrame) - 60;
-        [window setContentSize:NSMakeSize(400, MIN(820, MAX(500, visibleHeight)))];
-        [window center];
-    }
-    window.frameAutosaveName = @"SonyBridgeMain";
+    window.styleMask |= NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView;
     window.titlebarAppearsTransparent = YES;
     window.titleVisibility = NSWindowTitleHidden;
+
+    if (!self.windowConfigured) {
+        self.windowConfigured = YES;
+        if (![window setFrameUsingName:@"SonyBridgeMain"]) {
+            NSScreen *screen = window.screen ?: [NSScreen mainScreen];
+            CGFloat visibleHeight = screen ? (NSHeight(screen.visibleFrame) - 60) : 800;
+            [window setContentSize:NSMakeSize(420, MIN(820, MAX(520, visibleHeight)))];
+            [window center];
+        }
+        window.frameAutosaveName = @"SonyBridgeMain";
+    }
 }
 
 // Legacy storyboard action connections resolve to these no-op stubs (their controls are removed above).

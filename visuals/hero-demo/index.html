@@ -1268,6 +1268,19 @@
                     <span id="fVal9" class="fader-val" data-layout-ignore>0</span>
                   </div>
                 </div>
+
+                <!-- Real Clear Bass Sub-Bass Macro Slider (ContentView.swift clearBassControl) -->
+                <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.35); border: 1px solid var(--card-stroke); border-radius: 6px; padding: 5px 10px;">
+                  <div style="display: flex; align-items: center; gap: 5px;">
+                    <svg style="width: 10px; height: 10px; fill: var(--accent);" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+                    <span style="font-family: monospace; font-size: 8px; font-weight: 700; letter-spacing: 0.6px; color: var(--primary);">CLEAR BASS</span>
+                  </div>
+                  <div style="flex: 1; margin: 0 10px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; position: relative;">
+                    <div id="cbTrackFill" style="position: absolute; left: 50%; top: 0; height: 100%; width: 30px; background: var(--accent); border-radius: 2px; transform-origin: left center;"></div>
+                    <div id="cbThumb" style="position: absolute; left: 50%; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.6); margin-left: -5px;"></div>
+                  </div>
+                  <span id="cbVal" style="font-family: monospace; font-size: 8px; font-weight: 700; color: var(--accent-text); min-width: 28px; text-align: right;" data-layout-ignore>0 dB</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1300,6 +1313,8 @@
       gsap.set("#studioWindow", { opacity: 0, y: 15, scale: 0.97 });
       gsap.set("#virtualCursor", { opacity: 0, x: 480, y: 260 });
       gsap.set("#clickRipple", { opacity: 0, scale: 0 });
+      gsap.set("#cbTrackFill", { scaleX: 0 });
+      gsap.set("#cbThumb", { x: 0 });
 
       // ============================================
       // SCENE 1 (0.0s - 2.2s): DYNAMIC ISLAND NOTCH HUD
@@ -1334,19 +1349,20 @@
       tl.set("#hudExpandedWrap", { display: "flex" }, 1.55);
       tl.to("#hudExpandedWrap", { opacity: 1, duration: 0.2, ease: "power1.out" }, 1.55);
 
-      // Cursor glides to Ambient button
+      // Cursor glides to Ambient button (exact target center x=480, y=99; cursor tip at x=477, y=97.5)
       tl.to("#virtualCursor", {
-        x: 480,
-        y: 84,
+        x: 477,
+        y: 97.5,
         duration: 0.35,
         ease: "power2.inOut"
-      }, 1.8);
+      }, 1.75);
 
-      // Click Ambient button
-      tl.set("#clickRipple", { x: 468, y: 72, opacity: 1, scale: 0 }, 2.15);
-      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 2.15);
-      tl.to("#hudBtnNc", { backgroundColor: "rgba(0, 0, 0, 0.45)", borderColor: "rgba(30, 41, 59, 0.4)", color: "#94a3b8", boxShadow: "none", duration: 0.1 }, 2.15);
-      tl.to("#hudBtnAmb", { backgroundColor: "#2563eb", borderColor: "rgba(56, 189, 248, 0.5)", color: "#FFFFFF", boxShadow: "0 0 10px rgba(37, 99, 235, 0.45)", duration: 0.1 }, 2.15);
+      // Click Ambient button with realistic mouse-down bounce
+      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 2.12);
+      tl.set("#clickRipple", { x: 468, y: 87, opacity: 1, scale: 0 }, 2.12);
+      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 2.12);
+      tl.to("#hudBtnNc", { backgroundColor: "rgba(0, 0, 0, 0.45)", borderColor: "rgba(30, 41, 59, 0.4)", color: "#94a3b8", boxShadow: "none", duration: 0.05 }, 2.12);
+      tl.to("#hudBtnAmb", { backgroundColor: "#2563eb", borderColor: "rgba(56, 189, 248, 0.5)", color: "#FFFFFF", boxShadow: "0 0 10px rgba(37, 99, 235, 0.45)", duration: 0.05 }, 2.12);
 
       // ============================================
       // SCENE 2 (2.2s - 4.2s): MENU BAR QUICK CONTROLS
@@ -1360,16 +1376,17 @@
         ease: "power2.in"
       }, 2.4);
 
-      // Cursor moves to menu bar headphones icon at top right
+      // Cursor moves to menu bar headphones icon at top right (exact target center x=830, y=13; tip at x=827, y=11.5)
       tl.to("#virtualCursor", {
-        x: 852,
-        y: 12,
+        x: 827,
+        y: 11.5,
         duration: 0.55,
         ease: "power2.inOut"
       }, 2.4);
 
       // Click menu bar icon
-      tl.set("#clickRipple", { x: 840, y: 0, opacity: 1, scale: 0 }, 2.95);
+      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 2.95);
+      tl.set("#clickRipple", { x: 818, y: 1, opacity: 1, scale: 0 }, 2.95);
       tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 2.95);
       tl.set("#sonyHubMenuIcon", { className: "+=active" }, 2.95);
 
@@ -1383,16 +1400,17 @@
         ease: "back.out(1.15)"
       }, 3.0);
 
-      // Cursor glides to Open Sony Hub ↗ button at bottom of popover
+      // Cursor glides to Open Sony Hub ↗ button at bottom of popover (exact target center x=712, y=314; tip at x=709, y=312.5)
       tl.to("#virtualCursor", {
-        x: 715,
-        y: 282,
+        x: 709,
+        y: 312.5,
         duration: 0.65,
         ease: "power2.inOut"
       }, 3.4);
 
       // Click Open Sony Hub ↗
-      tl.set("#clickRipple", { x: 703, y: 270, opacity: 1, scale: 0 }, 4.05);
+      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 4.05);
+      tl.set("#clickRipple", { x: 700, y: 302, opacity: 1, scale: 0 }, 4.05);
       tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 4.05);
 
       // ============================================
@@ -1419,19 +1437,25 @@
         ease: "back.out(1.05)"
       }, 4.3);
 
-      // Cursor glides to Bass Boost preset pill in right column
+      // Cursor glides to Bass Boost preset pill in right column (exact target center x=502, y=202.5; tip at x=499, y=201)
       tl.to("#virtualCursor", {
-        x: 520,
-        y: 210,
+        x: 499,
+        y: 201,
         duration: 0.65,
         ease: "power2.inOut"
       }, 4.7);
 
       // Click Bass Boost
-      tl.set("#clickRipple", { x: 508, y: 198, opacity: 1, scale: 0 }, 5.35);
+      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 5.35);
+      tl.set("#clickRipple", { x: 490, y: 190.5, opacity: 1, scale: 0 }, 5.35);
       tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 5.35);
-      tl.to("#chipFlat", { className: "preset-chip", duration: 0.1 }, 5.35);
-      tl.to("#chipBass", { className: "preset-chip active", duration: 0.1 }, 5.35);
+      tl.to("#chipFlat", { className: "preset-chip", duration: 0.05 }, 5.35);
+      tl.to("#chipBass", { className: "preset-chip active", duration: 0.05 }, 5.35);
+
+      // Animate Clear Bass Macro Slider to +6 dB
+      tl.to("#cbTrackFill", { scaleX: 1, duration: 0.45, ease: "power2.out" }, 5.35);
+      tl.to("#cbThumb", { x: 32, duration: 0.45, ease: "power2.out" }, 5.35);
+      tl.set("#cbVal", { textContent: "+6 dB" }, 5.4);
 
       // 10 Faders animate into Bass Boost curve (+4, +3, +2, +1, 0, 0, 0, +1, +1, +1)
       const faderOffsets = [-16, -12, -8, -4, 0, 0, 0, -4, -4, -4];
@@ -1480,16 +1504,17 @@
         }, 5.35 + i * 0.015);
       });
 
-      // Cursor moves to Platinum Silver swatch in left column
+      // Cursor moves to Platinum Silver swatch in left column (exact target center x=246, y=277; tip at x=243, y=275.5)
       tl.to("#virtualCursor", {
-        x: 260,
-        y: 275,
+        x: 243,
+        y: 275.5,
         duration: 0.65,
         ease: "power2.inOut"
       }, 5.9);
 
       // Click Platinum Silver swatch
-      tl.set("#clickRipple", { x: 248, y: 263, opacity: 1, scale: 0 }, 6.55);
+      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 6.55);
+      tl.set("#clickRipple", { x: 234, y: 265, opacity: 1, scale: 0 }, 6.55);
       tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 6.55);
       tl.set("#swatchBlue", { className: "swatch-item swatch-blue" }, 6.55);
       tl.set("#swatchSilver", { className: "swatch-item swatch-silver active" }, 6.55);

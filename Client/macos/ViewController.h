@@ -1,18 +1,13 @@
 //
 //  ViewController.h
-//  SonyHeadphonesClient
-//
-//  Created by Sem Visscher on 01/12/2020.
+//  SonyHub
 //
 
 #import <Cocoa/Cocoa.h>
-#import "AppDelegate.h"
-
-BluetoothWrapper bt = (BluetoothWrapper)nil;
-Headphones* headphones;
-NSStatusItem* statusItem;
 
 @interface ViewController : NSViewController
+
+// Storyboard outlet connections preserved for Interface Builder compatibility
 @property (weak, nonatomic) IBOutlet NSTextField *connectedLabel;
 @property (weak, nonatomic) IBOutlet NSTextField *ANCValuePrefixLabel;
 @property (weak, nonatomic) IBOutlet NSTextField *ANCValueLabel;
@@ -27,5 +22,6 @@ NSStatusItem* statusItem;
 @property (weak, nonatomic) IBOutlet NSPopUpButton *surround;
 
 @property (strong, nonatomic) NSView *vptCard;
+
 @end
 
