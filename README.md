@@ -1,7 +1,7 @@
-# XM6 Hub
+# SONY Hub
 AirPods-style menu bar and Dynamic Island controls for Sony headphones on macOS.
 
-![XM6 Hub Demo](docs/demo.gif)
+![SONY Hub Demo](docs/demo.gif)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh | bash
@@ -91,7 +91,7 @@ Control your headset instantly from any application without clicking:
 
 | Shortcut | Action | Scope |
 | :--- | :--- | :--- |
-| **`⌥ Option + Left Click`** | Instantly cycle **Noise Canceling** $\rightarrow$ **Ambient** $\rightarrow$ **Off** | Menu Bar Icon |
+| **`⌥ Option + Left Click`** | Instantly cycle **Noise Canceling** $\rightarrow$ **Ambient** $\rightarrow$ **Off** | Menu Bar Icon 
 | **`⌃ ⌥ ⌘ A`** | Cycle **Noise Canceling** $\rightarrow$ **Ambient Sound** $\rightarrow$ **Off** | Global (System-wide) |
 | **`⌃ ⌥ ⌘ V`** | Toggle **Focus on Voice** passthrough | Global (System-wide) |
 
@@ -152,7 +152,7 @@ cp -R "build/Release/SonyHeadphonesClient.app" "/Applications/XM6 Hub.app"
 ```
 ┌────────────────────────────────────────────────────────┐
 │             SwiftUI Presentation Layer                 │
-│      ContentView  •  QuickControlsView  •  Theme        │
+│      ContentView  •  QuickControlsView  •  Theme       │
 └───────────────────────────┬────────────────────────────┘
                             │
 ┌───────────────────────────▼────────────────────────────┐
@@ -162,7 +162,7 @@ cp -R "build/Release/SonyHeadphonesClient.app" "/Applications/XM6 Hub.app"
                             │
 ┌───────────────────────────▼────────────────────────────┐
 │                 HeadphonesBridge (Obj-C++)             │
-│        IOBluetooth  •  Thread Boundary Marshalling      │
+│        IOBluetooth  •  Thread Boundary Marshalling     │
 └───────────────────────────┬────────────────────────────┘
                             │
 ┌───────────────────────────▼────────────────────────────┐
