@@ -33,7 +33,7 @@ A dedicated, native desktop utility tailored to the Sony WH-1000XM6, communicati
 
 ## Brand Commitments
 
-- **Name**: XM6 Hub (SonyBridge).
+- **Name**: Sony Hub (SonyBridge).
 - **Aesthetic**: Midnight Blue Theme matching the Midnight Blue XM6 hardware—rich dark navy, electric sky blue accents, and subtle translucent frosted glass elements.
 - **Assets**: Transparent official Midnight Blue XM6 hero artwork at `Client/macos/Assets.xcassets/wh-1000xm6.imageset/wh-1000xm6.png`.
 

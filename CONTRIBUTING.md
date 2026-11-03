@@ -1,6 +1,6 @@
-# Contributing to XM6 Hub
+# Contributing to Sony Hub
 
-Thank you for your interest in contributing to **XM6 Hub**! We welcome bug fixes, UI improvements, hardware protocol documentation, and support for additional Sony headsets.
+Thank you for your interest in contributing to **Sony Hub**! We welcome bug fixes, UI improvements, hardware protocol documentation, and support for additional Sony headsets.
 
 ---
 
