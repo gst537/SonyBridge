@@ -92,6 +92,7 @@ final class GlobalHotkeyManager {
         // The panel can open before the window has appeared, so don't wait for it to apply the theme.
         AppTheme.stored.applyToApp()
         GlobalHotkeyManager.shared.setup()
+        ConnectionHUDController.shared.setup()
         instance = MenuBarController()
     }
 
@@ -120,6 +121,19 @@ final class GlobalHotkeyManager {
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
         let event = NSApp.currentEvent
+        if event?.modifierFlags.contains(.option) == true && model.connected {
+            popover.performClose(nil)
+            // Option + Click instantly cycles ANC mode without opening popover
+            let nextMode: SHCAmbientMode
+            switch model.mode {
+            case .noiseCanceling: nextMode = .ambientSound
+            case .ambientSound: nextMode = .off
+            default: nextMode = .noiseCanceling
+            }
+            model.setMode(nextMode)
+            updateIcon()
+            return
+        }
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
             popover.performClose(nil)
             // A status item with a menu attached never sends its action, so attach it for this click only.

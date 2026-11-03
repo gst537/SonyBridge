@@ -5,10 +5,12 @@
 
 import SwiftUI
 import AppKit
+import ServiceManagement
 
 struct ContentView: View {
     @StateObject private var model = HeadphonesModel.shared
     @StateObject private var eqManager = EQPresetManager.shared
+    @StateObject private var launchManager = LaunchAtLoginManager.shared
     @State private var showAbout = false
     @State private var showingSavePresetAlert = false
     @State private var newPresetName = ""
@@ -44,21 +46,31 @@ struct ContentView: View {
     // MARK: - Disconnected
 
     private var disconnectedView: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 20) {
             Spacer()
-            Image(systemName: "headphones")
-                .font(.system(size: 64, weight: .thin))
-                .foregroundColor(palette.secondary)
-            Text("No headphones connected")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundColor(palette.secondary)
-            if let error = model.errorMessage {
-                Text(error)
-                    .font(.system(size: 12))
-                    .foregroundColor(palette.danger)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 32)
+            let isPhoneControl = model.errorMessage?.contains("Sound Connect") == true
+            ZStack {
+                HeroBackdrop()
+                Image(systemName: isPhoneControl ? "iphone.and.arrow.forward" : "headphones")
+                    .font(.system(size: isPhoneControl ? 52 : 64, weight: .thin))
+                    .foregroundColor(isPhoneControl ? palette.accent : palette.secondary)
             }
+            .frame(height: 150)
+
+            VStack(spacing: 6) {
+                Text(isPhoneControl ? "Active on iPhone" : "No headphones connected")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(palette.primary)
+
+                if let error = model.errorMessage {
+                    Text(error)
+                        .font(.system(size: 12))
+                        .foregroundColor(palette.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                }
+            }
+
             ConnectButton(model: model)
                 .padding(.horizontal, 40)
             Spacer()
@@ -93,6 +105,7 @@ struct ContentView: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16, content: content)
                 .padding(edges, 20)
+                .animation(.spring(response: 0.32, dampingFraction: 0.82), value: model.mode)
         }
     }
 
@@ -102,7 +115,12 @@ struct ContentView: View {
         ambientCard
         if model.mode == .ambientSound {
             ambientLevelCard
+                .transition(.asymmetric(
+                    insertion: .opacity.combined(with: .move(edge: .top)),
+                    removal: .opacity
+                ))
         }
+        listeningModeCard
     }
 
     @ViewBuilder
@@ -116,9 +134,7 @@ struct ContentView: View {
         if model.supportsDsee {
             dseeCard
         }
-        if model.hasAdaptiveVolume || model.hasSpeakToChat || model.hasAutoPowerOff || model.hasMultipointSetting {
-            settingsCard
-        }
+        settingsCard
         if let error = model.errorMessage {
             Text(error)
                 .font(.system(size: 12))
@@ -134,27 +150,41 @@ struct ContentView: View {
                     roundIcon("ellipsis", size: 15)
                 }
                 .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel("About XM6 Hub and Device Information")
                 .popover(isPresented: $showAbout, arrowEdge: .bottom) { aboutView }
                 Button(action: model.disconnect) {
                     roundIcon("power", size: 14)
                 }
                 .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel("Disconnect Headphones")
             }
+            .padding(.top, 4)
 
-            // Product-style banner. Generic headphone graphic (device-specific Sony renders are
-            // copyrighted and can't be bundled) over the theme's backdrop, mirroring Sony's app layout.
+            // Product acoustic stage
             ZStack {
                 HeroBackdrop()
                 ProductImage(deviceName: model.deviceName, size: 190)
             }
 
-            Text(model.deviceName)
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(palette.primary)
+            VStack(spacing: 3) {
+                Text("SONY")
+                    .font(.system(size: 11, weight: .black, design: .default))
+                    .tracking(3.5)
+                    .foregroundColor(palette.secondary.opacity(0.85))
+
+                Text(model.deviceName)
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(palette.primary)
+
+                Text("WIRELESS NOISE CANCELING STEREO HEADSET")
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .tracking(1.4)
+                    .foregroundColor(palette.secondary.opacity(0.65))
+            }
 
             StatusChips(model: model)
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, 6)
     }
 
     private func roundIcon(_ symbol: String, size: CGFloat) -> some View {
@@ -183,20 +213,56 @@ struct ContentView: View {
 
     private var ambientLevelCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Ambient Sound Level")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(palette.secondary)
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ambient Sound Level")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(palette.primary)
+                    Text("Calibrated microphone passthrough")
+                        .font(.system(size: 11))
+                        .foregroundColor(palette.secondary)
+                }
                 Spacer()
-                Text("\(model.ambientLevel)")
-                    .font(.system(size: 20, weight: .bold, design: theme.isSignature ? .monospaced : .rounded))
-                    .foregroundColor(palette.accentText)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(model.ambientLevel)")
+                        .font(.system(size: 22, weight: .bold, design: .monospaced))
+                        .foregroundColor(palette.accentText)
+                    Text("/ \(model.maxAmbientLevel)")
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundColor(palette.secondary.opacity(0.7))
+                }
             }
             AmbientLevelSlider(model: model)
 
             if model.focusOnVoiceAvailable {
+                Divider().background(palette.cardStroke)
                 FocusOnVoiceSwitch(model: model)
             }
+        }
+        .themedCard()
+    }
+
+    private var listeningModeCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .center) {
+                cardTitle("Listening Mode")
+                Spacer()
+                if model.supportsVpt {
+                    Text("360 SPATIAL")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2.5)
+                        .background(palette.raised, in: RoundedRectangle(cornerRadius: 4))
+                        .foregroundColor(palette.accent)
+                }
+            }
+
+            Text("Acoustic spatial staging and DSP tuning tailored to your media and environment.")
+                .font(.system(size: 11))
+                .foregroundColor(palette.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            ListeningModeControl(model: model)
         }
         .themedCard()
     }
@@ -206,8 +272,16 @@ struct ContentView: View {
 
     private var equalizerCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                cardTitle("Equalizer")
+            HStack(alignment: .center) {
+                HStack(spacing: 6) {
+                    cardTitle("Equalizer")
+                    Text(model.tenBandEqualizer ? "10-BAND" : "5-BAND")
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(palette.raised, in: RoundedRectangle(cornerRadius: 4))
+                        .foregroundColor(palette.accent)
+                }
                 Spacer()
                 if model.tenBandEqualizer && model.eqPreset == 0xA0 {
                     Button(action: {
@@ -222,6 +296,7 @@ struct ContentView: View {
                         .foregroundColor(palette.accent)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel("Save current equalizer curve as custom preset")
                 }
             }
 
@@ -240,6 +315,20 @@ struct ContentView: View {
                             .selectable(model.eqPreset == 0x00, filledWhenIdle: true)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel("Equalizer Off")
+
+                    Button(action: {
+                        eqManager.activeProfileName = "Custom"
+                        model.setEqualizer(0xA0)
+                    }) {
+                        Text("Custom")
+                            .font(.system(size: 12, weight: .medium))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .selectable(model.eqPreset == 0xA0 && (eqManager.activeProfileName == "Custom" || eqManager.activeProfileName.isEmpty || !eqManager.profiles.contains(where: { $0.name == eqManager.activeProfileName })), filledWhenIdle: true)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel("Custom Equalizer")
 
                     ForEach(eqManager.profiles) { profile in
                         HStack(spacing: 2) {
@@ -262,9 +351,10 @@ struct ContentView: View {
                                         .padding(.trailing, 4)
                                 }
                                 .buttonStyle(PlainButtonStyle())
+                                .accessibilityLabel("Delete preset \(profile.name)")
                             }
                         }
-                        .selectable(model.eqPreset == 0xA0 && (eqManager.activeProfileName == profile.name || model.eqBands == profile.bands), filledWhenIdle: true)
+                        .selectable(model.eqPreset == 0xA0 && eqManager.activeProfileName == profile.name, filledWhenIdle: true)
                     }
                 }
             } else {
@@ -278,39 +368,89 @@ struct ContentView: View {
             if model.eqPreset == 0xA0 {
                 Divider().background(palette.cardStroke)
                 let labels = model.tenBandEqualizer ? tenBandEqLabels : eqBandLabels
-                ForEach(0..<min(model.eqBands.count, labels.count), id: \.self) { i in
-                    eqBandRow(labels[i], value: Binding(
-                        get: { Double(model.eqBands[i]) },
-                        set: {
-                            model.eqBands[i] = Int($0.rounded())
-                            eqManager.activeProfileName = ""
-                            model.applyCustomEq()
-                        }
-                    ), display: model.eqBands[i], raw: model.tenBandEqualizer)
-                }
-                if !model.tenBandEqualizer {
-                    eqBandRow("Bass", value: Binding(
-                        get: { Double(model.clearBass) },
-                        set: { model.clearBass = Int($0.rounded()); model.applyCustomEq() }
-                    ), display: model.clearBass, accent: true)
-                } else {
-                    HStack {
-                        Spacer()
-                        Button(action: {
-                            if let flat = eqManager.profiles.first(where: { $0.name == "Flat" }) {
-                                eqManager.applyProfile(flat, to: model)
-                            } else {
-                                model.eqBands = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
-                                model.applyCustomEq()
-                            }
-                        }) {
-                            Text("Reset to Flat")
-                                .font(.system(size: 11))
+                if model.tenBandEqualizer {
+                    // Studio-Grade 10-Band Graphic Equalizer Mixer Rack
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("CONSOLE RACK")
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                                .tracking(1.0)
                                 .foregroundColor(palette.secondary)
+                            Spacer()
+                            Button(action: {
+                                if let flat = eqManager.profiles.first(where: { $0.name == "Flat" }) {
+                                    eqManager.applyProfile(flat, to: model)
+                                } else {
+                                    model.eqBands = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+                                    model.applyCustomEq()
+                                }
+                            }) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "arrow.counterclockwise")
+                                    Text("Reset Flat")
+                                }
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundColor(palette.secondary)
+                            }
+                            .buttonStyle(PlainButtonStyle())
                         }
-                        .buttonStyle(PlainButtonStyle())
+                        .padding(.horizontal, 2)
+
+                        HStack(spacing: 2) {
+                            ForEach(0..<min(model.eqBands.count, labels.count), id: \.self) { i in
+                                StudioFader(
+                                    label: labels[i],
+                                    value: Binding(
+                                        get: { Double(model.eqBands[i]) },
+                                        set: {
+                                            model.eqBands[i] = Int($0.rounded())
+                                            eqManager.activeProfileName = "Custom"
+                                            model.applyCustomEq(debounce: true)
+                                        }
+                                    ),
+                                    range: 0...12,
+                                    step: 1,
+                                    raw: true,
+                                    accentColor: palette.accent,
+                                    palette: palette,
+                                    onCommit: {
+                                        model.applyCustomEq(debounce: false)
+                                    }
+                                )
+                            }
+                        }
+                        .padding(.vertical, 8)
+                        .padding(.horizontal, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color.black.opacity(0.35))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(palette.cardStroke, lineWidth: 1)
+                                )
+                        )
                     }
-                    .padding(.top, 2)
+                } else {
+                    VStack(spacing: 8) {
+                        ForEach(0..<min(model.eqBands.count, labels.count), id: \.self) { i in
+                            eqBandRow(labels[i], value: Binding(
+                                get: { Double(model.eqBands[i]) },
+                                set: {
+                                    model.eqBands[i] = Int($0.rounded())
+                                    eqManager.activeProfileName = "Custom"
+                                    model.applyCustomEq(debounce: true)
+                                }
+                            ), display: model.eqBands[i], raw: false)
+                        }
+                        eqBandRow("Bass", value: Binding(
+                            get: { Double(model.clearBass) },
+                            set: {
+                                model.clearBass = Int($0.rounded())
+                                eqManager.activeProfileName = "Custom"
+                                model.applyCustomEq(debounce: true)
+                            }
+                        ), display: model.clearBass, accent: true)
+                    }
                 }
             }
         }
@@ -319,16 +459,25 @@ struct ContentView: View {
 
     // raw: the ten-band layout's 0...12 device steps (no dB mapping is known yet), shown unsigned.
     private func eqBandRow(_ label: String, value: Binding<Double>, display: Int, accent: Bool = false, raw: Bool = false) -> some View {
-        HStack(spacing: 10) {
+        let displayString = raw ? "\(display)" : "\(display > 0 ? "+" : "")\(display) dB"
+        return HStack(spacing: 12) {
             Text(label)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
                 .foregroundColor(accent ? palette.accentText : palette.secondary)
-                .frame(width: 34, alignment: .leading)
-            Slider(value: value, in: raw ? 0...12 : -10...10, step: 1).accentColor(palette.accent)
+                .frame(width: 38, alignment: .leading)
+            StudioSlider(
+                value: value,
+                range: raw ? 0...12 : -10...10,
+                step: 1,
+                accentColor: accent ? palette.accentText : palette.accent,
+                palette: palette
+            )
+            .accessibilityLabel(accent ? "Clear Bass Level" : "\(label) Hertz Frequency Band")
+            .accessibilityValue(displayString)
             Text(raw ? "\(display)" : "\(display > 0 ? "+" : "")\(display)")
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundColor(palette.primary)
-                .frame(width: 26, alignment: .trailing)
+                .frame(width: 28, alignment: .trailing)
         }
     }
 
@@ -396,6 +545,49 @@ struct ContentView: View {
                     .accentColor(palette.accent)
                 }
             }
+
+            Divider().background(palette.cardStroke)
+
+            SwitchRow("Launch at Login", isOn: Binding(
+                get: { launchManager.isEnabled },
+                set: { launchManager.setEnabled($0) }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Launch at Login").font(.system(size: 14, weight: .semibold)).foregroundColor(palette.primary)
+                    Text("Automatically start in menu bar when your Mac turns on").font(.system(size: 11)).foregroundColor(palette.secondary)
+                }
+            }
+
+            Divider().background(palette.cardStroke)
+
+            VStack(alignment: .leading, spacing: 6) {
+                SwitchRow("Connection Banner", isOn: Binding(
+                    get: { ConnectionHUDController.shared.isEnabled },
+                    set: { ConnectionHUDController.shared.isEnabled = $0 }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Connection Banner").font(.system(size: 14, weight: .semibold)).foregroundColor(palette.primary)
+                        Text("Show AirPods-style Dynamic Island when headphones connect").font(.system(size: 11)).foregroundColor(palette.secondary)
+                    }
+                }
+
+                HStack {
+                    Spacer()
+                    Button(action: {
+                        ConnectionHUDController.shared.preview()
+                    }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                            Text("Preview Banner")
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(palette.accent)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel("Preview Connection Banner")
+                }
+                .padding(.top, 2)
+            }
         }
         .themedCard()
     }
@@ -426,6 +618,7 @@ struct ContentView: View {
                             .foregroundColor(palette.secondary)
                     }
                     .buttonStyle(PlainButtonStyle())
+                    .accessibilityLabel("Refresh connected devices")
                 }
             }
             if model.multipointLoading {
@@ -540,6 +733,7 @@ struct ContentView: View {
                 }
                 .menuStyle(BorderlessButtonMenuStyle())
                 .fixedSize()
+                .accessibilityLabel("Options for \(device.name.isEmpty ? device.address : device.name)")
                 .disabled(model.multipointBusy)
             }
         }
@@ -651,6 +845,10 @@ final class EQPresetManager: ObservableObject {
 
     static let defaultXM6Profiles: [CustomEQProfile] = [
         CustomEQProfile(name: "Flat", bands: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6], isBuiltIn: true),
+        CustomEQProfile(name: "Cinema", bands: [10, 9, 8, 6, 6, 7, 8, 8, 7, 7], isBuiltIn: true),
+        CustomEQProfile(name: "BGM Focus", bands: [6, 6, 7, 7, 6, 6, 5, 5, 4, 3], isBuiltIn: true),
+        CustomEQProfile(name: "Concert Hall", bands: [7, 7, 8, 6, 6, 6, 7, 8, 9, 8], isBuiltIn: true),
+        CustomEQProfile(name: "Voice & Speech", bands: [3, 4, 5, 6, 8, 9, 9, 8, 6, 5], isBuiltIn: true),
         CustomEQProfile(name: "Bass Boost", bands: [10, 9, 8, 7, 6, 6, 6, 7, 7, 7], isBuiltIn: true),
         CustomEQProfile(name: "Excited", bands: [9, 8, 7, 6, 5, 5, 6, 8, 9, 10], isBuiltIn: true),
         CustomEQProfile(name: "Vocal", bands: [4, 5, 5, 6, 8, 9, 8, 7, 6, 5], isBuiltIn: true),
@@ -668,7 +866,13 @@ final class EQPresetManager: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let saved = try? JSONDecoder().decode([CustomEQProfile].self, from: data),
            !saved.isEmpty {
-            profiles = saved
+            var merged = saved
+            for def in Self.defaultXM6Profiles {
+                if !merged.contains(where: { $0.name.lowercased() == def.name.lowercased() }) {
+                    merged.append(def)
+                }
+            }
+            profiles = merged
         } else {
             profiles = Self.defaultXM6Profiles
             saveProfiles()
@@ -699,10 +903,54 @@ final class EQPresetManager: ObservableObject {
     }
 
     func applyProfile(_ profile: CustomEQProfile, to model: HeadphonesModel) {
-        activeProfileName = profile.name
-        model.eqPreset = 0xA0
-        model.eqBands = profile.bands
-        model.applyCustomEq()
+        if let mode = ListeningMode(rawValue: profile.name) {
+            model.setListeningMode(mode)
+        } else {
+            activeProfileName = profile.name
+            model.eqPreset = 0xA0
+            model.eqBands = profile.bands
+            model.applyCustomEq()
+        }
+    }
+}
+
+final class LaunchAtLoginManager: ObservableObject {
+    static let shared = LaunchAtLoginManager()
+
+    @Published var isEnabled: Bool = false
+
+    init() {
+        refresh()
+    }
+
+    func refresh() {
+        if #available(macOS 13.0, *) {
+            isEnabled = SMAppService.mainApp.status == .enabled
+        } else {
+            isEnabled = UserDefaults.standard.bool(forKey: "XM6Hub_LaunchAtLoginFallback")
+        }
+    }
+
+    func setEnabled(_ enable: Bool) {
+        if #available(macOS 13.0, *) {
+            do {
+                if enable {
+                    if SMAppService.mainApp.status != .enabled {
+                        try SMAppService.mainApp.register()
+                    }
+                } else {
+                    if SMAppService.mainApp.status == .enabled {
+                        try SMAppService.mainApp.unregister()
+                    }
+                }
+            } catch {
+                NSLog("SMAppService registration failed: %@", error.localizedDescription)
+            }
+            isEnabled = SMAppService.mainApp.status == .enabled
+        } else {
+            UserDefaults.standard.set(enable, forKey: "XM6Hub_LaunchAtLoginFallback")
+            isEnabled = enable
+        }
     }
 }
 
@@ -816,17 +1064,23 @@ struct StatusChips: View {
 
     private var palette: Palette { theme.palette(colorScheme) }
 
+    private func modeIcon(_ mode: SHCAmbientMode) -> String {
+        switch mode {
+        case .noiseCanceling: return "waveform.badge.minus"
+        case .ambientSound: return "ear"
+        default: return "power"
+        }
+    }
+
     var body: some View {
         HStack(spacing: 6) {
             chip {
                 if model.hasDualBattery {
-                    // Earbuds report a battery each, plus the case when it's connected. An earbud that
-                    // isn't reporting (docked / powered down) comes through as -1 and is left out.
                     budBattery("L", model.batteryLeft, charging: model.batteryLeftCharging)
-                    Text("·")
+                    Text("·").foregroundColor(palette.secondary.opacity(0.5))
                     budBattery("R", model.batteryRight, charging: model.batteryRightCharging)
                     if model.batteryCase >= 0 {
-                        Text("·")
+                        Text("·").foregroundColor(palette.secondary.opacity(0.5))
                         budBattery("Case", model.batteryCase, charging: model.batteryCaseCharging)
                     }
                 } else if model.batteryLevel >= 0 {
@@ -839,10 +1093,31 @@ struct StatusChips: View {
                 }
             }
             if !model.codec.isEmpty {
-                chip { chipText(model.codec) }
+                chip {
+                    if model.codec.uppercased().contains("LDAC") {
+                        HStack(spacing: 3) {
+                            Text("HI-RES")
+                                .font(.system(size: 7.5, weight: .black))
+                                .padding(.horizontal, 3)
+                                .padding(.vertical, 1)
+                                .background(theme.isSignature ? Color(hex: 0xd4af37) : palette.accent, in: RoundedRectangle(cornerRadius: 2))
+                                .foregroundColor(.black)
+                            chipText("LDAC")
+                        }
+                    } else {
+                        chipText(model.codec)
+                    }
+                }
             }
             if showsMode {
-                chip { chipText(model.mode.displayName) }
+                chip {
+                    HStack(spacing: 4) {
+                        Image(systemName: modeIcon(model.mode))
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundColor(palette.accent)
+                        chipText(model.mode.displayName)
+                    }
+                }
             }
         }
     }
@@ -862,9 +1137,6 @@ struct StatusChips: View {
         Text(theme.isSignature ? text.uppercased() : text).tracking(theme.isSignature ? 0.8 : 0)
     }
 
-    // One "L 82%" reading in the battery chip, with a bolt in place of the battery glyph while that unit
-    // is charging. A docked/powered-down earbud reports no level; show it dimmed as "R --" rather than
-    // dropping it, so it reads as "in the case" instead of looking like the app lost track of it.
     private func budBattery(_ label: String, _ level: Int, charging: Bool) -> some View {
         HStack(spacing: 3) {
             Image(systemName: level < 0 ? "battery.0" : (charging ? "bolt.fill" : batterySymbol(level)))
@@ -890,8 +1162,18 @@ struct AmbientModeControl: View {
 
     @Environment(\.appTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var modeNamespace
 
     private var palette: Palette { theme.palette(colorScheme) }
+
+    private func modeIcon(_ mode: SHCAmbientMode) -> String {
+        switch mode {
+        case .noiseCanceling: return "waveform.badge.minus"
+        case .ambientSound: return "ear"
+        default: return "power"
+        }
+    }
 
     var body: some View {
         let track = RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -907,18 +1189,55 @@ struct AmbientModeControl: View {
 
     private func modeButton(_ mode: SHCAmbientMode) -> some View {
         let selected = model.mode == mode
-        return Button(action: { model.setMode(mode) }) {
-            Text(mode.displayName)
-                .font(.system(size: 11.5, weight: .semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal, 8)
+        return Button(action: {
+            if reduceMotion {
+                model.setMode(mode)
+            } else {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+                    model.setMode(mode)
+                }
+            }
+        }) {
+            ZStack {
+                if selected {
+                    if theme.isSignature {
+                        Capsule()
+                            .fill(palette.selectedFill)
+                            .overlay(Capsule().strokeBorder(palette.selectedStroke, lineWidth: 1))
+                            .matchedGeometryEffect(id: "activeAmbientMode", in: modeNamespace)
+                    } else {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(palette.selectedFill)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(palette.selectedStroke, lineWidth: 1)
+                            )
+                            .shadow(color: palette.selectedShadow, radius: 8)
+                            .matchedGeometryEffect(id: "activeAmbientMode", in: modeNamespace)
+                    }
+                } else if theme.isSignature {
+                    Capsule()
+                        .strokeBorder(palette.cardStroke, lineWidth: 1)
+                }
+
+                HStack(spacing: 5) {
+                    Image(systemName: modeIcon(mode))
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(mode.displayName)
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .foregroundColor(selected ? palette.selectedText : palette.secondary)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
-                .selectable(selected)
-                .shadow(color: selected ? palette.selectedShadow : .clear, radius: 8)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(mode.displayName)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }
 
@@ -929,15 +1248,21 @@ struct AmbientLevelSlider: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Slider(
+        let palette = theme.palette(colorScheme)
+        StudioSlider(
             value: Binding(
                 get: { Double(model.ambientLevel) },
                 set: { model.setLevel(Int($0.rounded())) }
             ),
-            in: 1...Double(model.maxAmbientLevel),
-            step: 1
+            range: 1...Double(model.maxAmbientLevel),
+            step: 1,
+            accentColor: palette.accent,
+            palette: palette,
+            showsTicks: true,
+            totalTicks: model.maxAmbientLevel
         )
-        .accentColor(theme.palette(colorScheme).accent)
+        .accessibilityLabel("Ambient Sound Level")
+        .accessibilityValue("\(model.ambientLevel) of \(model.maxAmbientLevel)")
     }
 }
 
@@ -959,6 +1284,83 @@ struct FocusOnVoiceSwitch: View {
     }
 }
 
+struct ListeningModeControl: View {
+    @ObservedObject var model: HeadphonesModel
+
+    @Environment(\.appTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var palette: Palette { theme.palette(colorScheme) }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(ListeningMode.allCases) { mode in
+                modeRow(mode)
+            }
+        }
+    }
+
+    private func modeRow(_ mode: ListeningMode) -> some View {
+        let isSelected = model.listeningMode == mode
+        return Button(action: {
+            if reduceMotion {
+                model.setListeningMode(mode)
+            } else {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                    model.setListeningMode(mode)
+                }
+            }
+        }) {
+            HStack(spacing: 12) {
+                Image(systemName: mode.icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(isSelected ? palette.accentText : palette.secondary)
+                    .frame(width: 28, height: 28)
+                    .background(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .fill(isSelected ? AnyShapeStyle(palette.accent.opacity(0.18)) : palette.raised)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            .strokeBorder(isSelected ? palette.accent.opacity(0.4) : palette.cardStroke.opacity(0.5), lineWidth: 1)
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(mode.rawValue)
+                        .font(.system(size: 12.5, weight: isSelected ? .bold : .medium))
+                        .foregroundColor(isSelected ? palette.primary : palette.primary.opacity(0.85))
+                    Text(mode.subtitle)
+                        .font(.system(size: 10.5))
+                        .foregroundColor(palette.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer()
+
+                if isSelected {
+                    Circle()
+                        .fill(palette.accent)
+                        .frame(width: 6, height: 6)
+                        .shadow(color: palette.accent.opacity(0.6), radius: 3)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .fill(isSelected ? (theme.isSignature ? palette.raised : AnyShapeStyle(palette.accent.opacity(0.12))) : AnyShapeStyle(Color.clear))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(isSelected ? (theme.isSignature ? palette.accent : palette.accent.opacity(0.35)) : palette.cardStroke.opacity(0.35), lineWidth: 1)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+        .accessibilityLabel("\(mode.rawValue) listening mode, \(mode.subtitle)")
+    }
+}
+
 struct ConnectButton: View {
     @ObservedObject var model: HeadphonesModel
 
@@ -967,10 +1369,11 @@ struct ConnectButton: View {
 
     var body: some View {
         let palette = theme.palette(colorScheme)
+        let isPhoneControl = model.errorMessage?.contains("Sound Connect") == true
         // Activate first: from the menu-bar panel the app isn't frontmost, and the device picker the
         // connect shows would open behind other apps.
         Button(action: { NSApp.activate(ignoringOtherApps: true); model.connect() }) {
-            Text(model.connecting ? "Connecting…" : "Connect headphones")
+            Text(model.connecting ? "Connecting…" : (isPhoneControl ? "Reconnect to Mac" : "Connect headphones"))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(palette.onAccent)
                 .frame(maxWidth: .infinity)

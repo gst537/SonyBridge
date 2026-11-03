@@ -1,0 +1,53 @@
+name: CI & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    name: Build & Test
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app || true
+
+      - name: Build macOS App (Release)
+        run: |
+          xcodebuild -project Client/macos/SonyHeadphonesClient.xcodeproj \
+                     -scheme SonyHeadphonesClient \
+                     -configuration Release \
+                     CONFIGURATION_BUILD_DIR="$PWD/build/Release" \
+                     build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+
+      - name: Run Protocol & Conformance Unit Tests
+        run: |
+          cd Client/tests
+          chmod +x run-macos.sh
+          ./run-macos.sh
+
+      - name: Package App Bundle for Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p dist
+          mv "build/Release/SonyHeadphonesClient.app" "build/Release/XM6 Hub.app"
+          codesign --force --deep --sign - "build/Release/XM6 Hub.app" || true
+          cd build/Release
+          zip -r -y "../../dist/XM6-Hub.app.zip" "XM6 Hub.app"
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/XM6-Hub.app.zip
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

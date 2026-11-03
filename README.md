@@ -1,78 +1,161 @@
-# XM6 Hub (SonyBridge)
+# XM6 Hub
+AirPods-style menu bar and Dynamic Island controls for Sony headphones on macOS.
 
-A lightweight, native macOS menu-bar utility designed specifically for the **Sony WH-1000XM6** headphones — control Noise Cancelling, Ambient Sound, 10-band EQ profiles, and battery status directly from your Mac without needing your phone.
+![XM6 Hub Demo](docs/demo.gif)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh | bash
+```
+
+[![CI](https://github.com/gst537/SonyBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/gst537/SonyBridge/actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform: macOS](https://img.shields.io/badge/Platform-macOS%2012%2B-lightgrey.svg)](https://apple.com/macos)
+[![Release](https://img.shields.io/github/v/release/gst537/SonyBridge?color=emerald)](https://github.com/gst537/SonyBridge/releases)
 
 ---
 
 ## ✨ Features
 
-- 🍫 **Compact Menu-Bar Agent (`LSUIElement`)**: Lives quietly in your macOS menu bar with no Dock clutter. Click the icon anytime to open the sleek popover controls.
-- 🎚️ **Ambient Sound & ANC Control**: Instant switching between **Noise Cancelling**, **Ambient Sound** (0–20 levels with fine slider), and **Off**.
-- 🗣️ **Focus on Voice**: Quickly toggle voice passthrough mode while in Ambient Sound.
-- 🎛️ **10-Band Hardware Equalizer**:
-  - Full support for the WH-1000XM6 ten-band hardware EQ (`31Hz`, `63Hz`, `125Hz`, `250Hz`, `500Hz`, `1kHz`, `2kHz`, `4kHz`, `8kHz`, `16kHz`).
-  - **Tuned Built-in Profiles**: *Flat*, *Bass Boost*, *Excited (V-Shape)*, *Vocal Clarity*, *Treble Boost*, and *Warm & Relaxed*.
-  - **Custom Preset Manager**: Adjust any frequency and click **Save Preset** to save, name, and manage unlimited personal curves.
-- ⌨️ **System-Wide Global Hotkeys**:
-  - `⌃ ⌥ ⌘ A` (*Control + Option + Command + A*): Cycle **Noise Cancelling** $\rightarrow$ **Ambient Sound** $\rightarrow$ **Off** from any app.
-  - `⌃ ⌥ ⌘ V` (*Control + Option + Command + V*): Toggle **Focus on Voice**.
-- 🔄 **Seamless Background Auto-Connect**:
-  - Smart multi-attribute detection (Sony Vendor ID `0x054C`, Product ID `0x0F8A`, and custom name parsing like `Tarun's XM6`).
-  - Automatically reconnects whenever your headphones turn on and connect to macOS Bluetooth.
-- 🔋 **Live Battery & Audio Codec**: Live battery readout, charging status, active Bluetooth codec (LDAC / AAC / SBC), and firmware info.
-- 🎨 **Midnight Blue Theme**: Rich Dark Navy & Cobalt/Electric Sky Blue interface crafted to match the Midnight Blue XM6 colorway.
-- 🖼️ **Custom Product Render**: Official transparent Midnight Blue XM6 hero artwork.
+### 🏝️ Dynamic Notch / Island Connection HUD (AirPods-Style)
+- **Animated Drop-Down Pill**: Slides smoothly from the MacBook notch / top screen edge whenever your headphones connect.
+- **Glanceable Telemetry**: Displays headphone artwork, device model, connected status, and real-time battery percentage.
+- **Hover Expansion**: Expands on mouse hover into a quick control island with 1-tap **Noise Canceling**, **Ambient Sound**, and **Off** toggles, active Listening Mode badge, and an app launcher before auto-dismissing cleanly.
+- **Configurable**: Toggle on/off or preview anytime from app Settings.
+
+### 🎧 Listening Modes (Sound Connect Staging)
+Five dedicated acoustic environments that dynamically tune the headset's hardware DSP and spatial surround processors:
+- **Standard**: Natural reference stereo balance.
+- **Cinema**: 360 Spatial acoustic stage, dialogue presence boost, and deep sub-bass rumble.
+- **BGM Focus**: Sony cafe acoustic curve with gentle high-frequency roll-off (-3 dB at 8k/16k) and warm mids to eliminate ear fatigue during long hours of coding, reading, or deep work.
+- **Concert Hall**: Expansive reverberant acoustics with dynamic presence and airy shimmer.
+- **Voice & Speech**: High vocal clarity band lifted with sub-bass cut to eliminate low-end rumble for Zoom/Google Meet calls, podcasts, and audiobooks.
+
+### 🎚️ Active Noise Canceling & Ambient Sound
+- Instant 1-click switching between **Noise Canceling**, **Ambient Sound**, and **Off**.
+- **20-Level Ambient Slider**: Precise microphone passthrough calibration.
+- **Focus on Voice**: Isolates speech frequencies while letting background noise stay muted.
+
+### 🎛️ Studio 10-Band Graphic Equalizer
+- **Native 10-Band Hardware Control**: Direct hardware DSP modulation for WH-1000XM6 (`31Hz`, `63Hz`, `125Hz`, `250Hz`, `500Hz`, `1kHz`, `2kHz`, `4kHz`, `8kHz`, `16kHz`).
+- **Tuned Built-in Profiles**: *Flat*, *Cinema*, *BGM Focus*, *Concert Hall*, *Voice & Speech*, *Bass Boost*, *Excited (V-Shape)*, *Vocal*, *Treble*, and *Warm*.
+- **Custom Preset Manager**: Save, name, manage, and delete unlimited personal EQ curves.
+- **Automatic Fallback**: Gracefully adapts to 5-band + Clear Bass (-10...+10) on WH-1000XM5 and WH-1000XM4 headsets.
+
+### 🔄 Smart Multipoint & Playback Routing
+- Inspect all paired Bluetooth devices and their real-time connection status.
+- **1-Click Playback Switching**: Seamlessly move active playback between your Mac and phone.
+- **Pin to This Mac**: Lock audio playback to your computer to prevent unwanted mobile interruptions.
+
+### 🤝 Polite Mobile Coexistence (Sony Sound Connect Friendly)
+- Automatically detects when the official Sony Sound Connect app opens on your phone.
+- Politely yields the exclusive Bluetooth RFCOMM channel so your phone never encounters *"Unable to connect"* errors.
+- Displays a clean *"Active on iPhone"* status card with a 1-click `[ Reconnect to Mac ]` button.
+
+### ⚙️ Headset Hardware Controls & Telemetry
+- **Launch at Login**: Optional 1-click toggle to automatically start XM6 Hub in your menu bar when your Mac boots up (using native Apple `SMAppService`).
+- **DSEE Extreme**: Toggle Sony's AI audio upsampling engine.
+- **Speak-to-Chat**: On/off toggle, plus an automatic disable-on-connect option to prevent dictation pauses.
+- **Auto Power Off**: Configure sleep timers (*Off*, *5 min*, *30 min*, *1 hr*, *3 hr*, *When Taken Off*).
+- **Adaptive Volume**: Background-noise-dependent loudness adjustment.
+- **Live Telemetry**: Accurate battery percentage, charging indicators, active audio codec (LDAC / AAC / SBC), and firmware version.
+
+### 🎨 Three Crafted Aesthetic Themes
+- **Midnight Blue**: Deep navy and electric cobalt blue crafted to match the Midnight Blue XM6 finish.
+- **Native Glass**: Dynamic macOS translucency utilizing native Apple system materials (`.regularMaterial`) that adapt seamlessly to Light and Dark mode.
+- **Sony Signature**: Audiophile reference styling featuring pitch black OLED contrast and Walkman amber accents.
 
 ---
 
 ## ⌨️ Global Shortcuts
 
+Control your headset instantly from any application without clicking:
+
 | Shortcut | Action | Scope |
-|---|---|---|
-| **`⌃ ⌥ ⌘ A`** | Cycle **Noise Cancelling** $\rightarrow$ **Ambient Sound** $\rightarrow$ **Off** | Global (System-wide) |
+| :--- | :--- | :--- |
+| **`⌥ Option + Left Click`** | Instantly cycle **Noise Canceling** $\rightarrow$ **Ambient** $\rightarrow$ **Off** | Menu Bar Icon |
+| **`⌃ ⌥ ⌘ A`** | Cycle **Noise Canceling** $\rightarrow$ **Ambient Sound** $\rightarrow$ **Off** | Global (System-wide) |
 | **`⌃ ⌥ ⌘ V`** | Toggle **Focus on Voice** passthrough | Global (System-wide) |
 
-*(Hotkeys are registered via macOS Carbon Events and work without requiring Accessibility/Input Monitoring permissions).*
+*(Hotkeys are powered by macOS Carbon Events and require zero Accessibility or Input Monitoring permissions).*
 
 ---
 
-## 🛠️ Building & Running on macOS
+## 🚀 Quick Installation
 
-### Requirements:
-- macOS 12.0 or newer
-- Xcode 15+ (with Command Line Tools)
-
-### Build with Xcode:
+### One-Command Setup
+Clone the repository and run the automated installer:
 ```bash
-# Build the application
+./install.sh
+```
+This will:
+1. Compile the Release application bundle.
+2. Sign the app with ad-hoc credentials.
+3. Install it cleanly to `/Applications/XM6 Hub.app`.
+4. Strip macOS quarantine attributes and launch the app.
+
+---
+
+## 🛠️ Manual Build (Xcode)
+
+### Requirements
+- macOS 12.0 (Monterey) or later
+- Xcode 15+ with Command Line Tools
+
+```bash
+# Build Release binary
 xcodebuild -project Client/macos/SonyHeadphonesClient.xcodeproj \
            -scheme SonyHeadphonesClient \
            -configuration Release \
-           CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
-```
+           CONFIGURATION_BUILD_DIR="$PWD/build/Release" \
+           build -quiet
 
-The compiled application bundle will be placed in:
+# Copy to Applications
+cp -R "build/Release/SonyHeadphonesClient.app" "/Applications/XM6 Hub.app"
 ```
-build/XM6 Hub.app
-```
-Drag `XM6 Hub.app` into your `/Applications` folder to use it permanently.
 
 ---
 
-## 🎧 Customizing Headphone Image
+## 🎧 Supported Devices
 
-To replace the headphone image with your own custom render or photo:
-1. Prepare a transparent PNG image (around $400 \times 400\text{px}$).
-2. Save it as `wh-1000xm6.png`.
-3. Replace the file at:
-   ```
-   Client/macos/Assets.xcassets/wh-1000xm6.imageset/wh-1000xm6.png
-   ```
-4. Rebuild the app.
+| Model | 10-Band EQ | 5-Band EQ + Clear Bass | ANC / Ambient (1–20) | Hardware Surround (VPT) | Multipoint |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **WH-1000XM6** | ✅ | — | ✅ | — (Acoustic DSP) | ✅ |
+| **WH-1000XM5** | — | ✅ | ✅ | — (Acoustic DSP) | ✅ |
+| **WH-1000XM4** | — | ✅ | ✅ | ✅ (VPT Presets) | ✅ |
+| **WH-1000XM3** | — | ✅ | ✅ | ✅ (VPT Presets) | — |
+| **WF-1000XM4 / XM5** | — | ✅ | ✅ | — | ✅ |
+| **LinkBuds Series** | — | ✅ | ✅ | — | ✅ |
 
 ---
 
-## 📜 Credits & License
+## 🏗️ Architecture
 
-* Reverse-engineered Sony Bluetooth RFCOMM protocol based on research from the open-source community ([SonyHeadphonesClient](https://github.com/Plutoberth/SonyHeadphonesClient) & [SonyBridge](https://github.com/AmitRajput-Dev/SonyBridge)).
-* Released under the [MIT License](LICENSE). Not affiliated with Sony Corporation.
+```
+┌────────────────────────────────────────────────────────┐
+│             SwiftUI Presentation Layer                 │
+│      ContentView  •  QuickControlsView  •  Theme        │
+└───────────────────────────┬────────────────────────────┘
+                            │
+┌───────────────────────────▼────────────────────────────┐
+│                  HeadphonesModel                       │
+│    Observable ViewModel  •  Global Shortcuts  •  State │
+└───────────────────────────┬────────────────────────────┘
+                            │
+┌───────────────────────────▼────────────────────────────┐
+│                 HeadphonesBridge (Obj-C++)             │
+│        IOBluetooth  •  Thread Boundary Marshalling      │
+└───────────────────────────┬────────────────────────────┘
+                            │
+┌───────────────────────────▼────────────────────────────┐
+│                    Headphones (C++)                    │
+│   Sony RFCOMM Protocol Engine (Packet Framing & DSP)   │
+└────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 📄 License & Credits
+
+- Licensed under the [MIT License](LICENSE).
+- Reverse-engineered Bluetooth RFCOMM protocol based on community research from [SonyHeadphonesClient](https://github.com/Plutoberth/SonyHeadphonesClient) and [SonyBridge](https://github.com/AmitRajput-Dev/SonyBridge).
+- *Disclaimer: This project is an independent open-source utility and is not affiliated with, endorsed by, or associated with Sony Corporation.*

@@ -31,6 +31,7 @@ struct QuickControlsView: View {
         .frame(width: 320)
         .background(palette.background)
         .environment(\.appTheme, theme)
+        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: model.mode)
     }
 
     private var disconnectedContent: some View {
@@ -74,20 +75,25 @@ struct QuickControlsView: View {
                     .foregroundColor(palette.accentText)
                     .frame(width: 22, alignment: .trailing)
             }
+            .transition(.asymmetric(
+                insertion: .opacity.combined(with: .move(edge: .top)),
+                removal: .opacity
+            ))
             if model.focusOnVoiceAvailable {
                 FocusOnVoiceSwitch(model: model)
+                    .transition(.opacity)
             }
         }
 
-        if model.supportsEqualizer || model.hasPlaybackPinState {
+        if model.supportsEqualizer || model.supportsVpt || model.hasPlaybackPinState {
             VStack(alignment: .leading, spacing: 12) {
+                listeningModeRow
                 if model.supportsEqualizer {
+                    Divider().background(palette.cardStroke)
                     equalizerRow
                 }
-                if model.supportsEqualizer && model.hasPlaybackPinState {
-                    Divider().background(palette.cardStroke)
-                }
                 if model.hasPlaybackPinState {
+                    Divider().background(palette.cardStroke)
                     playbackRow
                 }
             }
@@ -95,6 +101,36 @@ struct QuickControlsView: View {
         }
 
         errorText
+    }
+
+    private var listeningModeRow: some View {
+        HStack {
+            Image(systemName: model.listeningMode.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(palette.accent)
+                .frame(width: 18)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Listening Mode")
+                    .font(.system(size: 11))
+                    .foregroundColor(palette.secondary)
+                Text(model.listeningMode.rawValue)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(palette.primary)
+            }
+            Spacer()
+            Picker("Listening Mode", selection: Binding(
+                get: { model.listeningMode },
+                set: { model.setListeningMode($0) }
+            )) {
+                ForEach(ListeningMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
+                }
+            }
+            .pickerStyle(MenuPickerStyle())
+            .labelsHidden()
+            .frame(width: 130)
+            .accentColor(palette.accent)
+        }
     }
 
     private var equalizerRow: some View {
@@ -107,7 +143,7 @@ struct QuickControlsView: View {
                 Picker("Equalizer", selection: Binding(
                     get: {
                         if model.eqPreset == 0x00 { return "Off" }
-                        if let match = EQPresetManager.shared.profiles.first(where: { $0.bands == model.eqBands }) {
+                        if let match = EQPresetManager.shared.profiles.first(where: { $0.name == EQPresetManager.shared.activeProfileName }) {
                             return match.name
                         }
                         return "Custom"
@@ -118,14 +154,18 @@ struct QuickControlsView: View {
                             model.setEqualizer(0x00)
                         } else if let profile = EQPresetManager.shared.profiles.first(where: { $0.name == name }) {
                             EQPresetManager.shared.applyProfile(profile, to: model)
+                        } else if name == "Custom" {
+                            EQPresetManager.shared.activeProfileName = "Custom"
+                            model.setEqualizer(0xA0)
                         }
                     }
                 )) {
                     Text("Off").tag("Off")
+                    Text("Custom").tag("Custom")
+                    Divider()
                     ForEach(EQPresetManager.shared.profiles) { profile in
                         Text(profile.name).tag(profile.name)
                     }
-                    Text("Custom").tag("Custom")
                 }
                 .pickerStyle(MenuPickerStyle())
                 .labelsHidden()
@@ -170,9 +210,11 @@ struct QuickControlsView: View {
                 HStack(spacing: 8) {
                     if canPin {
                         CapsuleButton("Pin to this Mac", action: model.pinPlaybackToThisMac)
+                            .accessibilityLabel("Pin audio playback to this Mac")
                     }
                     if model.playbackPinned {
                         CapsuleButton("Unfix") { model.setPlaybackPinned(false) }
+                            .accessibilityLabel("Unfix playback from this Mac")
                     }
                 }
                 .disabled(model.multipointBusy)
@@ -195,16 +237,18 @@ struct QuickControlsView: View {
     private var footer: some View {
         HStack {
             Button(action: openWindow) {
-                Text("Open SonyBridge")
+                Text("Open XM6 Hub")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(palette.accentText)
             }
+            .accessibilityLabel("Open full XM6 Hub window")
             Spacer()
             Button(action: quit) {
                 Text("Quit")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(palette.secondary)
             }
+            .accessibilityLabel("Quit XM6 Hub")
         }
         .buttonStyle(PlainButtonStyle())
     }

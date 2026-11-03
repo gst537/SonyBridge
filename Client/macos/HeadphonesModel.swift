@@ -6,7 +6,38 @@
 import Foundation
 import Combine
 
-private let keepSpeakToChatOffKey = "KeepSpeakToChatOffOnConnect"
+private let keepSpeakToChatOffKey = "XM6Hub_KeepSpeakToChatOffOnConnect"
+private let listeningModeKey = "XM6Hub_ActiveListeningMode"
+
+enum ListeningMode: String, CaseIterable, Identifiable {
+    case standard = "Standard"
+    case cinema = "Cinema"
+    case bgm = "BGM Focus"
+    case concert = "Concert Hall"
+    case voice = "Voice & Speech"
+
+    var id: String { rawValue }
+
+    var subtitle: String {
+        switch self {
+        case .standard: return "Natural balanced reference"
+        case .cinema: return "360 spatial stage & deep bass"
+        case .bgm: return "Soft acoustic roll-off for work"
+        case .concert: return "Expansive reverberant acoustics"
+        case .voice: return "Speech clarity & podcast focus"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .standard: return "waveform"
+        case .cinema: return "film"
+        case .bgm: return "cup.and.saucer.fill"
+        case .concert: return "music.note.house.fill"
+        case .voice: return "bubble.left.and.bubble.right.fill"
+        }
+    }
+}
 
 struct PairedDeviceInfo: Identifiable, Equatable {
     let name: String
@@ -30,6 +61,14 @@ final class HeadphonesModel: ObservableObject {
     @Published var connecting = false
     @Published var deviceName = ""
     @Published var supportsVpt = false
+    @Published var vptPreset = 0
+    @Published var listeningMode: ListeningMode = {
+        if let saved = UserDefaults.standard.string(forKey: listeningModeKey),
+           let mode = ListeningMode(rawValue: saved) {
+            return mode
+        }
+        return .standard
+    }()
     @Published var maxAmbientLevel = 20
 
     @Published var mode: SHCAmbientMode = .off
@@ -113,13 +152,32 @@ final class HeadphonesModel: ObservableObject {
             queue: .main
         ) { [weak self] _ in
             guard let self = self, !self.connected, !self.connecting else { return }
-            self.connect()
+            self.connectSilently(fallbackToPicker: false)
         }
 
-        // Auto-connect on launch
+        // Auto-connect quietly on launch without popping up modal picker
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self = self, !self.connected, !self.connecting else { return }
-            self.connect()
+            self.connectSilently(fallbackToPicker: false)
+        }
+    }
+
+    func connectSilently(fallbackToPicker: Bool = false) {
+        connecting = true
+        errorMessage = nil
+        bridge.connectSilently { ok, error in
+            self.connecting = false
+            if ok {
+                self.s2cAutoDisablePending = true
+                self.syncFromBridge()
+                self.startWatchingConnection()
+                self.refreshStatus()
+                self.startDynamicPolling()
+            } else if fallbackToPicker {
+                self.connect()
+            } else if let error = error {
+                self.errorMessage = error
+            }
         }
     }
 
@@ -147,6 +205,7 @@ final class HeadphonesModel: ObservableObject {
         bridge.refreshStatus {
             self.syncBatteryFromBridge()
             self.eqPreset = self.bridge.eqPreset
+            self.vptPreset = self.bridge.vptPreset
             self.supportsEqualizer = self.bridge.supportsEqualizer
             self.clearBass = self.bridge.clearBass
             self.supportsDsee = self.bridge.supportsDsee
@@ -317,10 +376,32 @@ final class HeadphonesModel: ObservableObject {
         }
     }
 
+    private var eqDebounceTimer: Timer?
+
     // Manual EQ (preset byte 0xA0 = 160). Called as the user drags a band or clear-bass slider.
-    func applyCustomEq() {
+    func applyCustomEq(debounce: Bool = false) {
         eqPreset = 0xA0
         errorMessage = nil
+        if tenBandEqualizer && eqBands.count != 10 {
+            let read = readEqBands()
+            eqBands = read.count == 10 ? read : Array(repeating: 6, count: 10)
+        } else if !tenBandEqualizer && eqBands.count != 5 {
+            let read = readEqBands()
+            eqBands = read.count == 5 ? read : Array(repeating: 0, count: 5)
+        }
+        if debounce {
+            eqDebounceTimer?.invalidate()
+            eqDebounceTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: false) { [weak self] _ in
+                guard let self = self else { return }
+                if self.eqInFlight {
+                    self.pendingEq = (self.clearBass, self.eqBands)
+                    return
+                }
+                self.sendCustomEq((self.clearBass, self.eqBands))
+            }
+            return
+        }
+        eqDebounceTimer?.invalidate()
         if eqInFlight {
             pendingEq = (clearBass, eqBands)
             return
@@ -357,32 +438,44 @@ final class HeadphonesModel: ObservableObject {
     func disconnect() {
         stopWatchingConnection()
         stopDynamicPolling()
+        eqDebounceTimer?.invalidate()
+        eqDebounceTimer = nil
         pendingPush = nil
         pendingEq = nil
         s2cAutoDisablePending = false
         bridge.disconnect()
         connected = false
         deviceName = ""
+        errorMessage = nil
         syncMultipointFromBridge()
     }
 
-    // The headset can drop the RFCOMM link on its own (idle power-save). Poll so the UI reflects reality
-    // instead of showing a stale "Connected" state.
+    // The headset can drop the RFCOMM link on its own (idle power-save or iPhone Sound Connect preemption).
+    // Poll so the UI reflects reality without fighting the mobile app for the exclusive channel.
     private func startWatchingConnection() {
         stopWatchingConnection()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             if self.connected && !self.bridge.connected {
-                self.connected = false
-                self.deviceName = ""
-                self.errorMessage = "Headphones disconnected."
-                self.stopWatchingConnection()
-                self.stopDynamicPolling()
-                // Release the dead session too, so a reconnect starts clean and the device list doesn't
-                // linger with Fix/Switch enabled.
-                self.bridge.disconnect()
-                self.syncMultipointFromBridge()
+                self.handleUnexpectedDisconnect()
             }
+        }
+    }
+
+    private func handleUnexpectedDisconnect() {
+        self.connected = false
+        self.stopWatchingConnection()
+        self.stopDynamicPolling()
+        self.bridge.disconnect()
+        self.syncMultipointFromBridge()
+
+        if self.bridge.isSystemBluetoothConnected {
+            // Audio is still connected to macOS, which means the Sony companion channel was pre-empted
+            // by the iPhone Sound Connect app. We politely release the channel so the phone can connect smoothly.
+            self.errorMessage = "Control active on iPhone (Sony Sound Connect). Sony headphones allow one control app at a time. Click Reconnect when done."
+        } else {
+            self.deviceName = ""
+            self.errorMessage = "Headphones disconnected."
         }
     }
 
@@ -439,6 +532,7 @@ final class HeadphonesModel: ObservableObject {
         assignIfChanged(\.deviceMac, bridge.deviceMac ?? "")
         assignIfChanged(\.protocolVersion, bridge.protocolVersionString ?? "")
         assignIfChanged(\.supportsVpt, bridge.supportsVpt)
+        assignIfChanged(\.vptPreset, bridge.vptPreset)
         assignIfChanged(\.supportsEqualizer, bridge.supportsEqualizer)
         assignIfChanged(\.supportsDsee, bridge.supportsDsee)
         assignIfChanged(\.maxAmbientLevel, bridge.maxAmbientLevel)
@@ -447,6 +541,62 @@ final class HeadphonesModel: ObservableObject {
         if level > 0 { assignIfChanged(\.ambientLevel, level) }
         assignIfChanged(\.focusOnVoice, bridge.focusOnVoice)
         assignIfChanged(\.focusOnVoiceAvailable, bridge.focusOnVoiceAvailable)
+    }
+
+    func setListeningMode(_ mode: ListeningMode) {
+        listeningMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: listeningModeKey)
+
+        if supportsVpt {
+            let vptVal: Int
+            switch mode {
+            case .standard: vptVal = 0 // Off
+            case .cinema: vptVal = 2   // Arena
+            case .bgm: vptVal = 1      // Outdoor Festival
+            case .concert: vptVal = 3  // Concert Hall
+            case .voice: vptVal = 0    // Off
+            }
+            vptPreset = vptVal
+            bridge.setVptPreset(vptVal) { [weak self] ok, _ in
+                if ok { self?.vptPreset = vptVal }
+            }
+        }
+
+        if tenBandEqualizer {
+            switch mode {
+            case .standard:
+                eqBands = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+            case .cinema:
+                eqBands = [10, 9, 8, 6, 6, 7, 8, 8, 7, 7]
+            case .bgm:
+                eqBands = [6, 6, 7, 7, 6, 6, 5, 5, 4, 3]
+            case .concert:
+                eqBands = [7, 7, 8, 6, 6, 6, 7, 8, 9, 8]
+            case .voice:
+                eqBands = [3, 4, 5, 6, 8, 9, 9, 8, 6, 5]
+            }
+            EQPresetManager.shared.activeProfileName = mode.rawValue
+            applyCustomEq()
+        } else if supportsEqualizer {
+            switch mode {
+            case .standard:
+                clearBass = 0
+                eqBands = [0, 0, 0, 0, 0]
+            case .cinema:
+                clearBass = 5
+                eqBands = [0, 1, 2, 3, 2]
+            case .bgm:
+                clearBass = 0
+                eqBands = [1, 0, -1, -2, -3]
+            case .concert:
+                clearBass = 2
+                eqBands = [1, 0, 2, 3, 2]
+            case .voice:
+                clearBass = -3
+                eqBands = [-1, 3, 3, 1, 0]
+            }
+            applyCustomEq()
+        }
     }
 }
 

@@ -101,6 +101,11 @@ static NSString *SHCNormalizedAddress(NSString *address) {
     return _bt->getProtocolVersion() == SonyProtocolVersion::V1;
 }
 
+- (NSInteger)vptPreset {
+    if (!_hp || !self.connected) return 0;
+    return _hp->getVptType();
+}
+
 - (NSInteger)maxAmbientLevel {
     return 20;
 }
@@ -294,6 +299,69 @@ static BOOL SHCLooksLikeSonyHeadset(NSString *name) {
     completion(YES, nil);
 }
 
+- (BOOL)isSystemBluetoothConnected {
+    for (IOBluetoothDevice *paired in [IOBluetoothDevice pairedDevices]) {
+        if ([paired isConnected] && SHCLooksLikeSonyHeadset([paired name])) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+- (void)connectSilentlyWithCompletion:(void (^)(BOOL, NSString * _Nullable))completion {
+    IOBluetoothDevice *device = nil;
+    for (IOBluetoothDevice *paired in [IOBluetoothDevice pairedDevices]) {
+        if ([paired isConnected] && SHCLooksLikeSonyHeadset([paired name])) {
+            device = paired;
+            break;
+        }
+    }
+    if (!device) {
+        for (IOBluetoothDevice *paired in [IOBluetoothDevice pairedDevices]) {
+            if (SHCLooksLikeSonyHeadset([paired name])) {
+                device = paired;
+                break;
+            }
+        }
+    }
+    if (!device) {
+        completion(NO, @"No paired Sony headset found.");
+        return;
+    }
+
+    NSString *address = [device addressString];
+    if (!address) {
+        completion(NO, @"The selected device has no Bluetooth address.");
+        return;
+    }
+
+    try {
+        _bt->connect([address UTF8String]);
+    } catch (RecoverableException &exc) {
+        completion(NO, @(exc.what()));
+        return;
+    }
+
+    int timeout = 50; // 5 seconds
+    while (!_bt->isConnected() && timeout >= 0) {
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+        timeout--;
+    }
+
+    if (!_bt->isConnected()) {
+        _bt->disconnect();
+        completion(NO, @"Connection timed out.");
+        return;
+    }
+
+    _deviceName = [device nameOrAddress];
+    _deviceMac = [device addressString];
+    _hp = std::make_shared<Headphones>(*_bt);
+    _hp->setDeviceName(_deviceName ? [_deviceName UTF8String] : "");
+    _initialized = false;
+    completion(YES, nil);
+}
+
 - (void)disconnect {
     if (_bt) _bt->disconnect();
     _hp.reset();
@@ -480,6 +548,22 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
         NSString *error = nil; BOOL ok = YES;
         try {
             hp->setDsee(enabled);
+        } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
+    });
+}
+
+- (void)setVptPreset:(NSInteger)preset completion:(void (^)(BOOL, NSString * _Nullable))completion {
+    if (!_hp || !self.connected || !self.supportsVpt) {
+        completion(NO, @"Surround VPT is not supported on this device.");
+        return;
+    }
+    auto hp = _hp;
+    dispatch_async(_cmdQueue, ^{
+        NSString *error = nil; BOOL ok = YES;
+        try {
+            hp->setVptType((int)preset);
+            if (hp->isChanged()) hp->setChanges();
         } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
     });

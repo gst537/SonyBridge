@@ -8,6 +8,14 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 *.xcscmblueprint
+build/
+
+# IDE & AI Assistant metadata
+.agent/
+.claude/
+.cursor/
+.gemini/
+.impeccable/
 
 # Prerequisites
 *.d

@@ -33,6 +33,7 @@ typedef NS_ENUM(NSInteger, SHCAmbientMode) {
 
 // Only meaningful while connected.
 @property (nonatomic, readonly) BOOL supportsVpt;        // v1 protocol devices only
+@property (nonatomic, readonly) NSInteger vptPreset;      // current VPT preset (0=Off, 1=Outdoor, 2=Arena, 3=Concert Hall, 4=Club)
 @property (nonatomic, readonly) NSInteger maxAmbientLevel; // 1...20 on supported devices
 
 // Current on-device state, mirrored from the last successful command.
@@ -79,9 +80,14 @@ typedef NS_ENUM(NSInteger, SHCAmbientMode) {
 @property (nonatomic, readonly) BOOL multipointEnabled;
 @property (nonatomic, copy, readonly) NSString *multipointDiagnostics; // hex log of the last multipoint reads
 
+@property (nonatomic, readonly) BOOL isSystemBluetoothConnected;
+
 // Runs the native Bluetooth device picker (modal, main thread) and connects to the chosen device.
 // completion is called on the main thread.
 - (void)scanAndConnectWithCompletion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
+
+// Connects silently to an already paired/connected Sony headset without opening a modal picker.
+- (void)connectSilentlyWithCompletion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
 
 - (void)disconnect;
 
@@ -105,6 +111,9 @@ typedef NS_ENUM(NSInteger, SHCAmbientMode) {
 
 // Toggles DSEE / audio upsampling.
 - (void)setDsee:(BOOL)enabled completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
+
+// Sets hardware VPT surround preset for supported headsets (0=Off, 1=Outdoor, 2=Arena, 3=Concert Hall, 4=Club).
+- (void)setVptPreset:(NSInteger)preset completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
 
 - (void)setAutoPowerOff:(NSInteger)index completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
 - (void)setSpeakToChat:(BOOL)enabled completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;

@@ -26,6 +26,8 @@
 		CC00000000000000000000A1 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC00000000000000000000A2 /* Theme.swift */; };
 		CC00000000000000000000A3 /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC00000000000000000000A4 /* MenuBarController.swift */; };
 		CC00000000000000000000A5 /* QuickControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC00000000000000000000A6 /* QuickControlsView.swift */; };
+		CC00000000000000000000B1 /* ConnectionHUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC00000000000000000000B2 /* ConnectionHUDView.swift */; };
+		CC00000000000000000000B3 /* ConnectionHUDController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC00000000000000000000B4 /* ConnectionHUDController.swift */; };
 		DD0000000000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000002 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -64,6 +66,8 @@
 		CC00000000000000000000A2 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		CC00000000000000000000A4 /* MenuBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarController.swift; sourceTree = "<group>"; };
 		CC00000000000000000000A6 /* QuickControlsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickControlsView.swift; sourceTree = "<group>"; };
+		CC00000000000000000000B2 /* ConnectionHUDView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionHUDView.swift; sourceTree = "<group>"; };
+		CC00000000000000000000B4 /* ConnectionHUDController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionHUDController.swift; sourceTree = "<group>"; };
 		CC0000000000000000000008 /* SonyHeadphonesClient-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "SonyHeadphonesClient-Bridging-Header.h"; sourceTree = "<group>"; };
 		DD0000000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -116,6 +120,8 @@
 				CC00000000000000000000A2 /* Theme.swift */,
 				CC00000000000000000000A4 /* MenuBarController.swift */,
 				CC00000000000000000000A6 /* QuickControlsView.swift */,
+				CC00000000000000000000B2 /* ConnectionHUDView.swift */,
+				CC00000000000000000000B4 /* ConnectionHUDController.swift */,
 				CC0000000000000000000008 /* SonyHeadphonesClient-Bridging-Header.h */,
 				DD0000000000000000000002 /* Assets.xcassets */,
 				A8DC790325769A6600447738 /* Frameworks */,
@@ -215,6 +221,8 @@
 				CC00000000000000000000A1 /* Theme.swift in Sources */,
 				CC00000000000000000000A3 /* MenuBarController.swift in Sources */,
 				CC00000000000000000000A5 /* QuickControlsView.swift in Sources */,
+				CC00000000000000000000B1 /* ConnectionHUDView.swift in Sources */,
+				CC00000000000000000000B3 /* ConnectionHUDController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

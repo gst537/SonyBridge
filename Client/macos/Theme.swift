@@ -168,11 +168,23 @@ private struct ThemedCard: ViewModifier {
     func body(content: Content) -> some View {
         let palette = theme.palette(colorScheme)
         let shape = RoundedRectangle(cornerRadius: compact ? 12 : 16, style: .continuous)
+        let strokeStyle: AnyShapeStyle = theme.isSignature ?
+            AnyShapeStyle(palette.cardStroke) :
+            AnyShapeStyle(LinearGradient(
+                colors: [
+                    Color.white.opacity(colorScheme == .dark ? 0.14 : 0.65),
+                    palette.cardStroke,
+                    palette.cardStroke.opacity(0.3)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ))
         return content
             .padding(compact ? 12 : 18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.card, in: shape)
-            .overlay(shape.strokeBorder(palette.cardStroke, lineWidth: 1))
+            .overlay(shape.strokeBorder(strokeStyle, lineWidth: 1))
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: compact ? 6 : 10, x: 0, y: compact ? 2 : 4)
     }
 }
 
@@ -271,7 +283,7 @@ struct CapsuleButton: View {
     }
 }
 
-// Light behind the product image: a soft glow, or Sony Signature's warm rim and rings.
+// Light behind the product image: an acoustic soundstage spotlight with subtle resonance rings.
 struct HeroBackdrop: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -283,23 +295,29 @@ struct HeroBackdrop: View {
                 Circle()
                     .fill(RadialGradient(colors: [palette.glow.opacity(0), palette.glow],
                                          center: .center, startRadius: 40, endRadius: 105))
-                // Outermost ring is the frame itself, so none reach the button row or the device name.
                 ForEach(0..<3) { ring in
                     Circle()
                         .strokeBorder(palette.accent.opacity(0.3 - Double(ring) * 0.08), lineWidth: 1)
                         .frame(width: 210 - CGFloat(ring) * 24, height: 210 - CGFloat(ring) * 24)
                 }
             } else {
+                // Multi-layered acoustic lighting aura
                 Circle()
                     .fill(RadialGradient(colors: [palette.glow, palette.glow.opacity(0)],
-                                         center: .center, startRadius: 4, endRadius: 104))
+                                         center: .center, startRadius: 10, endRadius: 105))
+                Circle()
+                    .strokeBorder(palette.accent.opacity(0.12), lineWidth: 1)
+                    .frame(width: 170, height: 170)
+                Circle()
+                    .strokeBorder(palette.accent.opacity(0.06), lineWidth: 1)
+                    .frame(width: 210, height: 210)
             }
         }
         .frame(width: 210, height: 210)
     }
 }
 
-// Small picture of the EQ: a filled curve, or bars in Sony Signature. `range` is the band value range.
+// Visual spectrum display: calibrated frequency grid with luminous curve and band nodes, or VU meter bars in Signature.
 struct EQPreview: View {
     let bands: [Int]
     let range: ClosedRange<Double>
@@ -309,28 +327,90 @@ struct EQPreview: View {
 
     var body: some View {
         let accent = theme.palette(colorScheme).accent
-        let span = range.upperBound - range.lowerBound
+        let span = max(range.upperBound - range.lowerBound, 1)
         let levels = bands.map { min(max((Double($0) - range.lowerBound) / span, 0), 1) }
+
         Group {
             if theme.isSignature {
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(levels.indices, id: \.self) { i in
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(accent.opacity(0.5 + 0.4 * levels[i]))
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(accent.opacity(0.5 + 0.45 * levels[i]))
                             .frame(maxWidth: 34)
-                            .frame(height: 6 + 48 * levels[i])
+                            .frame(height: max(6, 6 + 46 * levels[i]))
                             .frame(maxWidth: .infinity)
+                            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: levels[i])
                     }
                 }
             } else {
                 ZStack {
-                    EQCurve(levels: levels, closed: true).fill(accent.opacity(0.15))
+                    // Spectrum analyzer reference grid
+                    GeometryReader { geo in
+                        let w = geo.size.width
+                        let h = geo.size.height
+
+                        // 0 dB reference line (mid-scale)
+                        Path { p in
+                            p.move(to: CGPoint(x: 0, y: h / 2))
+                            p.addLine(to: CGPoint(x: w, y: h / 2))
+                        }
+                        .stroke(style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
+                        .foregroundColor(Color.white.opacity(0.1))
+
+                        // Vertical frequency guidelines (at 25%, 50%, 75%)
+                        ForEach([0.25, 0.5, 0.75], id: \.self) { frac in
+                            Path { p in
+                                p.move(to: CGPoint(x: w * frac, y: 0))
+                                p.addLine(to: CGPoint(x: w * frac, y: h))
+                            }
+                            .stroke(Color.white.opacity(0.06), lineWidth: 1)
+                        }
+                    }
+
+                    // Ethereal luminous area under curve
+                    EQCurve(levels: levels, closed: true)
+                        .fill(
+                            LinearGradient(
+                                colors: [accent.opacity(0.28), accent.opacity(0.02)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+
+                    // Precision smooth curve stroke
                     EQCurve(levels: levels, closed: false)
-                        .stroke(accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                        .stroke(accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+
+                    // Frequency band node markers
+                    GeometryReader { geo in
+                        let w = geo.size.width
+                        let h = geo.size.height
+                        let inset: CGFloat = 4
+                        let step = levels.count > 1 ? (w - 2 * inset) / CGFloat(levels.count - 1) : 0
+                        ForEach(levels.indices, id: \.self) { i in
+                            let x = inset + CGFloat(i) * step
+                            let y = h - inset - CGFloat(levels[i]) * (h - 2 * inset)
+                            Circle()
+                                .fill(Color.white)
+                                .frame(width: 4, height: 4)
+                                .shadow(color: accent, radius: 2.5)
+                                .position(x: x, y: y)
+                        }
+                    }
                 }
             }
         }
-        .frame(height: 54, alignment: .bottom)
+        .frame(height: 56, alignment: .bottom)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.black.opacity(0.3))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                )
+        )
     }
 }
 
@@ -344,10 +424,10 @@ private struct EQCurve: Shape {
         var path = Path()
         let levels = self.levels.count == 1 ? self.levels + self.levels : self.levels
         guard levels.count > 1 else { return path }
-        let inset: CGFloat = 3
-        let step = rect.width / CGFloat(levels.count - 1)
+        let inset: CGFloat = 4
+        let step = (rect.width - 2 * inset) / CGFloat(levels.count - 1)
         let points = levels.enumerated().map { i, level in
-            CGPoint(x: rect.minX + CGFloat(i) * step,
+            CGPoint(x: rect.minX + inset + CGFloat(i) * step,
                     y: rect.maxY - inset - CGFloat(level) * (rect.height - 2 * inset))
         }
         path.move(to: points[0])
@@ -356,11 +436,287 @@ private struct EQCurve: Shape {
             path.addCurve(to: to, control1: CGPoint(x: midX, y: from.y), control2: CGPoint(x: midX, y: to.y))
         }
         if closed {
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.maxX - inset, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX + inset, y: rect.maxY))
             path.closeSubpath()
         }
         return path
+    }
+}
+
+// MARK: - Studio Grade Hardware Controls
+
+/// Vertical studio fader channel strip for multi-band graphic equalizers.
+struct StudioFader: View {
+    let label: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let raw: Bool
+    let accentColor: Color
+    let palette: Palette
+    var onCommit: (() -> Void)? = nil
+
+    @State private var isDragging = false
+    @State private var isHovered = false
+
+    private var normalizedValue: Double {
+        let span = max(range.upperBound - range.lowerBound, 1)
+        return min(max((value - range.lowerBound) / span, 0), 1)
+    }
+
+    private var centerNormalized: Double {
+        let centerVal = raw ? 6.0 : 0.0
+        let span = max(range.upperBound - range.lowerBound, 1)
+        return (centerVal - range.lowerBound) / span
+    }
+
+    var body: some View {
+        VStack(spacing: 5) {
+            // Frequency label at top
+            Text(label)
+                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                .foregroundColor(isDragging ? accentColor : palette.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+
+            // Fader channel track & thumb
+            GeometryReader { geo in
+                let trackHeight = geo.size.height
+                let trackWidth = geo.size.width
+                let thumbHeight: CGFloat = 14
+                let thumbWidth = min(max(trackWidth - 2, 16), 26)
+                let availableTravel = max(trackHeight - thumbHeight, 1)
+                let thumbY = (1.0 - normalizedValue) * availableTravel
+                let centerY = (1.0 - centerNormalized) * availableTravel + thumbHeight / 2
+
+                ZStack(alignment: .top) {
+                    // Recessed channel slot
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .fill(Color.black.opacity(0.55))
+                        .frame(width: 5, height: trackHeight)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+                        )
+
+                    // Center reference notch (0 dB / Step 6)
+                    Rectangle()
+                        .fill(palette.secondary.opacity(0.45))
+                        .frame(width: 12, height: 1)
+                        .position(x: trackWidth / 2, y: centerY)
+
+                    // Active illuminated level strip (bi-directional from center)
+                    let barTop = min(centerY, thumbY + thumbHeight / 2)
+                    let barHeight = abs(centerY - (thumbY + thumbHeight / 2))
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(accentColor.opacity(isDragging ? 0.95 : 0.7))
+                        .frame(width: 3, height: max(barHeight, 0))
+                        .position(x: trackWidth / 2, y: barTop + barHeight / 2)
+
+                    // Studio Fader Cap / Thumb
+                    ZStack {
+                        // Cap body with metallic bevel
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        isDragging ? Color(hex: 0x475569) : (isHovered ? Color(hex: 0x334155) : Color(hex: 0x1e293b)),
+                                        Color(hex: 0x0f172a)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .shadow(color: Color.black.opacity(0.55), radius: 2.5, x: 0, y: 1.5)
+
+                        // Hairline specular border
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .strokeBorder(
+                                isDragging ? accentColor : (isHovered ? Color.white.opacity(0.35) : Color.white.opacity(0.18)),
+                                lineWidth: 1
+                            )
+
+                        // Center hairline indicator
+                        Rectangle()
+                            .fill(isDragging ? accentColor : Color.white.opacity(0.9))
+                            .frame(width: max(thumbWidth - 6, 8), height: 1.5)
+                    }
+                    .frame(width: thumbWidth, height: thumbHeight)
+                    .position(x: trackWidth / 2, y: thumbY + thumbHeight / 2)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { gesture in
+                            isDragging = true
+                            let clampedY = min(max(thumbHeight / 2, gesture.location.y), trackHeight - thumbHeight / 2)
+                            let travelY = clampedY - thumbHeight / 2
+                            let progress = availableTravel > 0 ? 1.0 - (travelY / availableTravel) : 0.5
+                            let rawVal = range.lowerBound + progress * (range.upperBound - range.lowerBound)
+                            let stepped = (rawVal / step).rounded() * step
+                            let clamped = min(max(range.lowerBound, stepped), range.upperBound)
+                            if value != clamped {
+                                value = clamped
+                                onCommit?()
+                            }
+                        }
+                        .onEnded { _ in
+                            isDragging = false
+                            onCommit?()
+                        }
+                )
+                .onTapGesture(count: 2) {
+                    let centerVal = raw ? 6.0 : 0.0
+                    value = centerVal
+                    onCommit?()
+                }
+                .onHover { hovering in
+                    isHovered = hovering
+                }
+            }
+            .frame(height: 105)
+
+            // Live value readout at bottom
+            let intVal = Int(value.rounded())
+            let displayVal = raw ? "\(intVal)" : "\(intVal > 0 ? "+" : "")\(intVal)"
+            Text(displayVal)
+                .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                .foregroundColor(isDragging ? accentColor : (intVal == (raw ? 6 : 0) ? palette.secondary.opacity(0.65) : palette.primary))
+                .frame(height: 13)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) frequency band")
+        .accessibilityValue(raw ? "\(Int(value.rounded()))" : "\(Int(value.rounded())) decibels")
+        .accessibilityAdjustableAction { direction in
+            let centerVal = raw ? 6.0 : 0.0
+            switch direction {
+            case .increment:
+                value = min(value + step, range.upperBound)
+            case .decrement:
+                value = max(value - step, range.lowerBound)
+            @unknown default:
+                value = centerVal
+            }
+            onCommit?()
+        }
+    }
+}
+
+/// Horizontal hardware-calibrated slider with recessed track, optional step ticks, and tactile thumb.
+struct StudioSlider: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let accentColor: Color
+    let palette: Palette
+    var showsTicks: Bool = false
+    var totalTicks: Int = 20
+    var onCommit: (() -> Void)? = nil
+
+    @State private var isDragging = false
+    @State private var isHovered = false
+
+    private var normalized: Double {
+        let span = max(range.upperBound - range.lowerBound, 1)
+        return min(max((value - range.lowerBound) / span, 0), 1)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let trackWidth = geo.size.width
+            let trackHeight = geo.size.height
+            let thumbWidth: CGFloat = 16
+            let availableTravel = max(trackWidth - thumbWidth, 1)
+            let thumbX = normalized * availableTravel + thumbWidth / 2
+
+            ZStack(alignment: .leading) {
+                // Background Track Groove
+                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                    .fill(Color.black.opacity(0.45))
+                    .frame(height: 6)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5)
+                    )
+
+                // Optional Step Ticks
+                if showsTicks && totalTicks > 1 {
+                    HStack(spacing: 0) {
+                        ForEach(0..<totalTicks, id: \.self) { i in
+                            if i > 0 { Spacer() }
+                            let isMajor = (i + 1) % 5 == 0 || i == 0
+                            Rectangle()
+                                .fill(Color.white.opacity(isMajor ? 0.25 : 0.08))
+                                .frame(width: 1, height: isMajor ? 8 : 4)
+                        }
+                    }
+                    .frame(width: trackWidth, height: trackHeight)
+                }
+
+                // Active Filled Track
+                RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                    .fill(accentColor)
+                    .frame(width: max(thumbX, 3), height: 6)
+
+                // Tactile Draggable Thumb
+                ZStack {
+                    RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    isDragging ? Color(hex: 0x475569) : (isHovered ? Color(hex: 0x334155) : Color(hex: 0x1e293b)),
+                                    Color(hex: 0x0f172a)
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .shadow(color: Color.black.opacity(0.5), radius: 2.5, x: 0, y: 1.5)
+
+                    RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                        .strokeBorder(
+                            isDragging ? accentColor : (isHovered ? Color.white.opacity(0.4) : Color.white.opacity(0.2)),
+                            lineWidth: 1
+                        )
+
+                    // Vertical center grip line
+                    Rectangle()
+                        .fill(isDragging ? accentColor : Color.white.opacity(0.9))
+                        .frame(width: 1.5, height: 11)
+                }
+                .frame(width: thumbWidth, height: 18)
+                .position(x: thumbX, y: trackHeight / 2)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { gesture in
+                        isDragging = true
+                        let clampedX = min(max(thumbWidth / 2, gesture.location.x), trackWidth - thumbWidth / 2)
+                        let travelX = clampedX - thumbWidth / 2
+                        let progress = availableTravel > 0 ? travelX / availableTravel : 0.0
+                        let rawVal = range.lowerBound + progress * (range.upperBound - range.lowerBound)
+                        let stepped = (rawVal / step).rounded() * step
+                        let clamped = min(max(range.lowerBound, stepped), range.upperBound)
+                        if value != clamped {
+                            value = clamped
+                            onCommit?()
+                        }
+                    }
+                    .onEnded { _ in
+                        isDragging = false
+                        onCommit?()
+                    }
+            )
+            .onHover { hovering in
+                isHovered = hovering
+            }
+        }
+        .frame(height: 22)
     }
 }
 
@@ -382,7 +738,7 @@ struct ThemeSwatch: View {
     }
 }
 
-private extension Color {
+extension Color {
     init(hex: UInt32) {
         self.init(.sRGB,
                   red: Double((hex >> 16) & 0xFF) / 255,
