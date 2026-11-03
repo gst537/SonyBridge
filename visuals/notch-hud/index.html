@@ -6,14 +6,20 @@
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
       :root {
-        --ground: #07080B;
-        --card-bg: rgba(18, 21, 28, 0.78);
-        --card-border: rgba(255, 255, 255, 0.12);
-        --accent-blue: #3B82F6;
-        --accent-cyan: #06B6D4;
-        --text-primary: #FFFFFF;
-        --text-secondary: rgba(255, 255, 255, 0.88);
-        --text-tertiary: rgba(255, 255, 255, 0.72);
+        --ground: #090d16;
+        --card-stroke: #1e293b;
+        --card-bg: linear-gradient(180deg, #111827 0%, #0c121e 100%);
+        --raised: #162032;
+        --track: rgba(0, 0, 0, 0.45);
+        --primary: #f1f5f9;
+        --secondary: #94a3b8;
+        --accent: #38bdf8;
+        --accent-text: #60a5fa;
+        --selected-fill: #2563eb;
+        --selected-stroke: rgba(56, 189, 248, 0.5);
+        --selected-shadow: rgba(37, 99, 235, 0.45);
+        --glow: rgba(56, 189, 248, 0.35);
+        --green: #22c55e;
         --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
       }
       * {
@@ -29,15 +35,15 @@
         background: var(--ground);
         font-family: var(--font-stack);
         -webkit-font-smoothing: antialiased;
-        color: var(--text-primary);
+        color: var(--primary);
       }
       #stage {
         width: 1600px;
         height: 900px;
         position: relative;
-        background: radial-gradient(circle at 50% -10%, rgba(30, 41, 59, 0.7) 0%, rgba(7, 8, 11, 1) 75%);
+        background: radial-gradient(ellipse at 50% 0%, #172033 0%, #090d16 70%, #05070c 100%);
         overflow: hidden;
-        padding: 60px 80px;
+        padding: 44px 70px;
         display: flex;
         flex-direction: column;
       }
@@ -47,9 +53,9 @@
         position: absolute;
         width: 700px;
         height: 500px;
-        top: -100px;
+        top: -120px;
         left: -100px;
-        background: radial-gradient(circle, rgba(59, 130, 246, 0.14) 0%, transparent 60%);
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 60%);
         filter: blur(80px);
         pointer-events: none;
       }
@@ -59,7 +65,7 @@
         height: 600px;
         bottom: -150px;
         right: -100px;
-        background: radial-gradient(circle, rgba(6, 182, 212, 0.10) 0%, transparent 60%);
+        background: radial-gradient(circle, rgba(37, 99, 235, 0.10) 0%, transparent 60%);
         filter: blur(90px);
         pointer-events: none;
       }
@@ -69,9 +75,9 @@
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
-        margin-bottom: 50px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        padding-bottom: 24px;
+        margin-bottom: 34px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding-bottom: 18px;
         z-index: 10;
       }
       .header-titles {
@@ -83,45 +89,45 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: rgba(59, 130, 246, 0.18);
-        border: 1px solid rgba(59, 130, 246, 0.38);
-        padding: 4px 10px;
+        background: var(--raised);
+        border: 1px solid var(--selected-stroke);
+        padding: 4px 12px;
         border-radius: 6px;
         font-size: 13px;
-        font-weight: 600;
-        color: #93C5FD;
+        font-weight: 700;
+        color: var(--accent);
         width: fit-content;
       }
       .main-title {
         font-size: 38px;
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: -0.03em;
         color: #FFFFFF;
       }
       .main-sub {
-        font-size: 17px;
-        color: var(--text-secondary);
+        font-size: 16px;
+        color: var(--secondary);
         font-weight: 400;
       }
       .header-badges {
         display: flex;
-        gap: 12px;
+        gap: 10px;
       }
       .badge-item {
-        background: rgba(255, 255, 255, 0.07);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        padding: 8px 16px;
-        border-radius: 10px;
-        font-size: 14px;
-        font-weight: 500;
-        color: var(--text-secondary);
+        background: var(--raised);
+        border: 1px solid var(--card-stroke);
+        padding: 7px 14px;
+        border-radius: 9px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--secondary);
       }
 
       /* Showcase Grid */
       .showcase-grid {
         display: grid;
         grid-template-columns: 1.15fr 0.85fr;
-        gap: 48px;
+        gap: 44px;
         flex-grow: 1;
         align-items: center;
         z-index: 10;
@@ -130,22 +136,22 @@
       /* Left Side: Dual Notch States Stage */
       .notch-stage-card {
         background: var(--card-bg);
-        border: 1px solid var(--card-border);
-        border-radius: 24px;
-        box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        border: 1px solid var(--card-stroke);
+        border-radius: 20px;
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
         backdrop-filter: blur(40px);
-        padding: 40px;
+        padding: 28px 32px;
         display: flex;
         flex-direction: column;
-        gap: 36px;
+        gap: 24px;
       }
 
-      /* Simulated Screen Notch Frame 1 */
+      /* Simulated Screen Notch Frame */
       .mock-notch-frame {
-        background: rgba(10, 12, 16, 0.92);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 18px;
-        padding: 24px 28px 28px;
+        background: rgba(9, 13, 22, 0.94);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 16px 24px 22px;
         position: relative;
         overflow: hidden;
       }
@@ -153,155 +159,124 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 24px;
+        margin-bottom: 16px;
       }
       .frame-label {
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 12.5px;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.08em;
-        color: var(--text-tertiary);
+        color: var(--secondary);
       }
       .frame-state-tag {
-        font-size: 12px;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 6px;
-        background: rgba(16, 185, 129, 0.18);
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: #34D399;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 5px;
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        color: var(--green);
       }
 
-      /* Realistic Notch Simulation */
+      /* Realistic MacBook Display Notch */
       .sim-notch {
         width: 170px;
         height: 28px;
         background: #000000;
         border-bottom-left-radius: 14px;
         border-bottom-right-radius: 14px;
-        margin: -24px auto 0;
+        margin: -16px auto 0;
         display: flex;
         align-items: center;
         justify-content: center;
       }
       .sim-cam {
-        width: 10px;
-        height: 10px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
-        background: #0D1322;
+        background: #080d1a;
         box-shadow: 0 0 1px rgba(255, 255, 255, 0.3);
       }
 
-      /* Compact HUD Pill */
+      /* Real Compact HUD Pill (ConnectionHUDView.swift compactContent) */
       .hud-pill-compact {
-        width: 360px;
-        margin: 12px auto 0;
-        background: rgba(14, 17, 24, 0.98);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 20px;
-        padding: 10px 16px;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7);
+        width: 330px;
+        margin: 10px auto 0;
+        background: rgba(17, 24, 39, 0.94);
+        border: 1px solid rgba(30, 41, 59, 0.85);
+        border-radius: 24px;
+        padding: 8px 16px;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
         display: flex;
         align-items: center;
         justify-content: space-between;
       }
-      .hud-left-info {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-      .hud-mini-thumb {
-        width: 34px;
-        height: 34px;
+      .hud-thumb-icon {
+        width: 32px;
+        height: 32px;
         object-fit: contain;
       }
-      .hud-name-block {
-        display: flex;
-        flex-direction: column;
+      .green-dot-pulse {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
       }
-      .hud-model-text {
-        font-size: 13px;
-        font-weight: 600;
-        color: #FFFFFF;
-      }
-      .hud-status-text {
-        font-size: 11px;
-        font-weight: 500;
-        color: #10B981;
-      }
-      .hud-right-telemetry {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .hud-anc-badge {
-        font-size: 11px;
-        font-weight: 600;
-        padding: 3px 8px;
-        border-radius: 6px;
-        background: rgba(59, 130, 246, 0.2);
-        border: 1px solid rgba(59, 130, 246, 0.4);
-        color: #93C5FD;
-      }
-      .hud-bat-badge {
+      .battery-capsule-badge {
         display: flex;
         align-items: center;
         gap: 5px;
-        background: rgba(255, 255, 255, 0.08);
-        padding: 4px 8px;
-        border-radius: 6px;
+        background: var(--raised);
+        border: 1px solid var(--card-stroke);
+        border-radius: 20px;
+        padding: 4px 10px;
         font-size: 12px;
-        font-weight: 600;
-        color: #F1F5F9;
-      }
-      .hud-bat-graphic {
-        width: 14px;
-        height: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.7);
-        border-radius: 2px;
-        padding: 1px;
-      }
-      .hud-bat-meter {
-        width: 90%;
-        height: 100%;
-        background: #10B981;
-        border-radius: 1px;
+        font-weight: 700;
+        color: var(--primary);
       }
 
-      /* Expanded State Simulation */
+      /* Real Expanded HUD Pill (ConnectionHUDView.swift expandedContent) */
       .hud-pill-expanded {
         width: 440px;
-        margin: 12px auto 0;
-        background: rgba(14, 17, 24, 0.98);
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-radius: 22px;
+        margin: 10px auto 0;
+        background: rgba(17, 24, 39, 0.94);
+        border: 1px solid rgba(30, 41, 59, 0.85);
+        border-radius: 20px;
         padding: 14px 18px;
-        box-shadow: 0 20px 42px rgba(0, 0, 0, 0.75);
+        box-shadow: 0 20px 42px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
       }
-      .expanded-controls-row {
+      .expanded-anc-row {
         display: flex;
         gap: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        padding-top: 12px;
       }
-      .expanded-toggle-btn {
+      .expanded-anc-btn {
         flex: 1;
-        text-align: center;
-        padding: 8px 0;
-        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 0;
+        font-size: 11.5px;
         font-weight: 600;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.06);
-        color: var(--text-secondary);
-        border: 1px solid transparent;
+        border-radius: 7px;
+        background: var(--track);
+        border: 1px solid rgba(30, 41, 59, 0.4);
+        color: var(--secondary);
       }
-      .expanded-toggle-btn.active {
-        background: rgba(59, 130, 246, 0.25);
-        border-color: rgba(59, 130, 246, 0.45);
-        color: #93C5FD;
+      .expanded-anc-btn.active {
+        background: var(--selected-fill);
+        border-color: var(--selected-stroke);
+        color: #FFFFFF;
+        box-shadow: 0 0 12px var(--selected-shadow);
+      }
+      .expanded-anc-btn svg {
+        width: 12px;
+        height: 12px;
+        fill: currentColor;
       }
 
       /* Right Side: Hero Visual & Specs */
@@ -309,31 +284,37 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 32px;
+        gap: 24px;
         position: relative;
       }
       .headphone-stage {
         position: relative;
-        width: 380px;
-        height: 380px;
+        width: 320px;
+        height: 270px;
         display: flex;
         align-items: center;
         justify-content: center;
       }
-      .stage-pedestal {
+      .aura-back-1 {
         position: absolute;
-        bottom: 20px;
-        width: 280px;
-        height: 40px;
-        background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.22) 0%, rgba(255, 255, 255, 0.03) 50%, transparent 80%);
-        filter: blur(14px);
+        width: 220px;
+        height: 220px;
         border-radius: 50%;
+        border: 1px solid rgba(56, 189, 248, 0.16);
+        background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, transparent 70%);
+      }
+      .aura-back-2 {
+        position: absolute;
+        width: 270px;
+        height: 270px;
+        border-radius: 50%;
+        border: 1px solid rgba(56, 189, 248, 0.08);
       }
       .hero-product-img {
-        width: 320px;
-        height: 320px;
+        width: 250px;
+        height: 250px;
         object-fit: contain;
-        filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.8));
+        filter: drop-shadow(0 20px 35px rgba(0, 0, 0, 0.8));
         z-index: 5;
       }
 
@@ -341,23 +322,24 @@
       .feature-bullets {
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 10px;
         width: 100%;
       }
       .feature-bullet {
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: var(--card-bg);
+        border: 1px solid var(--card-stroke);
         border-radius: 12px;
-        padding: 12px 16px;
+        padding: 10px 14px;
       }
       .bullet-icon {
-        width: 20px;
-        height: 20px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
-        background: rgba(59, 130, 246, 0.25);
+        background: var(--raised);
+        border: 1px solid var(--selected-stroke);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -367,7 +349,7 @@
       .bullet-icon svg {
         width: 11px;
         height: 11px;
-        fill: #93C5FD;
+        fill: var(--accent);
       }
       .bullet-text-block {
         display: flex;
@@ -375,14 +357,14 @@
         gap: 2px;
       }
       .bullet-headline {
-        font-size: 14px;
-        font-weight: 600;
+        font-size: 13.5px;
+        font-weight: 700;
         color: #FFFFFF;
       }
       .bullet-desc {
-        font-size: 12px;
-        color: var(--text-secondary);
-        line-height: 1.4;
+        font-size: 11.5px;
+        color: var(--secondary);
+        line-height: 1.35;
       }
     </style>
   </head>
@@ -403,18 +385,18 @@
       <div id="header" class="stage-header">
         <div class="header-titles">
           <div class="category-pill">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm0-4H9V7h2v5z"/>
             </svg>
-            macOS Dynamic Island
+            DYNAMIC ISLAND NOTCH HUD
           </div>
-          <h1 class="main-title">AirPods-Style Connection HUD</h1>
-          <p class="main-sub">Seamless glide from the MacBook notch with live telemetry and expandable instant controls.</p>
+          <h1 class="main-title">MacBook Notch Dynamic Island HUD</h1>
+          <p class="main-sub">AirPods-like connection banner drops smoothly from your MacBook screen notch with instant controls.</p>
         </div>
         <div class="header-badges">
-          <div class="badge-item">Zero-Latency Bluetooth</div>
-          <div class="badge-item">Native Carbon Events</div>
-          <div class="badge-item">Sony Hub</div>
+          <div class="badge-item">SwiftUI 5.0</div>
+          <div class="badge-item">Apple Spring Physics</div>
+          <div class="badge-item">Zero Configuration</div>
         </div>
       </div>
 
@@ -422,7 +404,7 @@
       <div id="showcaseGrid" class="showcase-grid">
         <!-- Dual Notch State Panels -->
         <div id="notchPanels" class="notch-stage-card">
-          <!-- State 1: Collapsed Connection Pill -->
+          <!-- State 1: Collapsed Connection Pill (Compact State) -->
           <div class="mock-notch-frame">
             <div class="frame-label-row">
               <span class="frame-label">State 1 · Connection Arrival</span>
@@ -430,48 +412,73 @@
             </div>
             <div class="sim-notch"><div class="sim-cam"></div></div>
             <div class="hud-pill-compact">
-              <div class="hud-left-info">
-                <img class="hud-mini-thumb" src="assets/wh-1000xm6-blue.png" alt="Headphone" />
-                <div class="hud-name-block">
-                  <span class="hud-model-text">WH-1000XM6</span>
-                  <span class="hud-status-text">Connected · 94%</span>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <img class="hud-thumb-icon" src="assets/wh-1000xm6-thumb.png" alt="Headphone" />
+                <div style="display: flex; flex-direction: column; gap: 1px;">
+                  <span style="font-size: 13.5px; font-weight: 700; color: var(--primary);">WH-1000XM6</span>
+                  <div style="display: flex; align-items: center; gap: 5px;">
+                    <div class="green-dot-pulse"></div>
+                    <span style="font-size: 11.5px; font-weight: 500; color: var(--secondary);">Connected</span>
+                  </div>
                 </div>
               </div>
-              <div class="hud-right-telemetry">
-                <div class="hud-anc-badge">Noise Canceling</div>
-                <div class="hud-bat-badge">
-                  <div class="hud-bat-graphic"><div class="hud-bat-meter"></div></div>
-                  <span>94%</span>
-                </div>
+              <div class="battery-capsule-badge" data-layout-ignore>
+                <svg style="width: 13px; height: 13px; fill: var(--accent-text);" viewBox="0 0 24 24"><path d="M17 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm3 4h1v4h-1z"/></svg>
+                <span>88%</span>
               </div>
             </div>
           </div>
 
-          <!-- State 2: Expanded Quick Controls -->
+          <!-- State 2: Expanded Quick Controls (Expanded State) -->
           <div class="mock-notch-frame">
             <div class="frame-label-row">
-              <span class="frame-label">State 2 · Hovered Quick Action Mode</span>
-              <span class="frame-state-tag" style="background: rgba(59,130,246,0.18); color: #93C5FD; border-color: rgba(59,130,246,0.35);">Interactive</span>
+              <span class="frame-label">State 2 · Hover Quick Controls</span>
+              <span class="frame-state-tag" style="background: rgba(37, 99, 235, 0.15); color: #93c5fd; border-color: rgba(37, 99, 235, 0.35);">Interactive</span>
             </div>
             <div class="sim-notch"><div class="sim-cam"></div></div>
             <div class="hud-pill-expanded">
+              <!-- Top Row -->
               <div style="display: flex; align-items: center; justify-content: space-between;">
-                <div class="hud-left-info">
-                  <img class="hud-mini-thumb" src="assets/wh-1000xm6-silver.png" alt="Silver Headphone" />
-                  <div class="hud-name-block">
-                    <span class="hud-model-text">WH-1000XM6 · Platinum Silver</span>
-                    <span class="hud-status-text">Active Noise Cancellation</span>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <img class="hud-thumb-icon" src="assets/wh-1000xm6-blue.png" alt="Blue Headphone" />
+                  <div style="display: flex; flex-direction: column; gap: 1px;">
+                    <span style="font-size: 14px; font-weight: 700; color: var(--primary);">WH-1000XM6</span>
+                    <div style="display: flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--secondary);">
+                      <div class="green-dot-pulse"></div>
+                      <span>Connected</span>
+                      <span>•</span>
+                      <span style="color: var(--accent-text); font-weight: 600;" data-layout-ignore>88% Battery</span>
+                    </div>
                   </div>
                 </div>
-                <div class="hud-bat-badge">
-                  <div class="hud-bat-graphic"><div class="hud-bat-meter"></div></div>
-                  <span>94%</span>
+                <div style="width: 20px; height: 20px; border-radius: 50%; background: var(--raised); display: flex; align-items: center; justify-content: center; color: var(--secondary); font-size: 11px;">✕</div>
+              </div>
+
+              <div style="height: 1px; background: var(--card-stroke); width: 100%;"></div>
+
+              <!-- 3 ANC Buttons -->
+              <div class="expanded-anc-row">
+                <div class="expanded-anc-btn active">
+                  <svg viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
+                  <span>Noise Canceling</span>
+                </div>
+                <div class="expanded-anc-btn">
+                  <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v5c0 3.31 2.69 6 6 6s6-2.69 6-6V9c0-3.87-3.13-7-7-7z"/></svg>
+                  <span>Ambient</span>
+                </div>
+                <div class="expanded-anc-btn">
+                  <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3z"/></svg>
+                  <span>Off</span>
                 </div>
               </div>
-              <div class="expanded-controls-row">
-                <div class="expanded-toggle-btn active">✓ Noise Canceling</div>
-                <div class="expanded-toggle-btn">Ambient Sound</div>
-                <div class="expanded-toggle-btn">Off</div>
+
+              <!-- Footer -->
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--secondary); margin-top: 2px;">
+                <div style="display: flex; align-items: center; gap: 4px;">
+                  <svg style="width: 11px; height: 11px; fill: var(--accent);" viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
+                  <span>Noise Canceling</span>
+                </div>
+                <span style="color: var(--accent-text); font-weight: 600;">Open Sony Hub ↗</span>
               </div>
             </div>
           </div>
@@ -480,8 +487,9 @@
         <!-- Right Side: Official Product Render & Benefits -->
         <div id="productShowcase" class="hero-spec-card">
           <div class="headphone-stage">
-            <div class="stage-pedestal"></div>
-            <img class="hero-product-img" src="assets/wh-1000xm6-blue.png" alt="Sony WH-1000XM6" />
+            <div class="aura-back-1"></div>
+            <div class="aura-back-2"></div>
+            <img class="hero-product-img" src="assets/wh-1000xm6-silver.png" alt="Sony WH-1000XM6" />
           </div>
 
           <div class="feature-bullets">
@@ -491,7 +499,7 @@
               </div>
               <div class="bullet-text-block">
                 <span class="bullet-headline">Instant Notch Drop</span>
-                <span class="bullet-desc">Slides fluidly from behind the MacBook display notch with Apple spring dynamics the moment Bluetooth links.</span>
+                <span class="bullet-desc">Slides fluidly from behind the MacBook display notch with Apple spring dynamics when Bluetooth links.</span>
               </div>
             </div>
             <div class="feature-bullet">
@@ -500,7 +508,7 @@
               </div>
               <div class="bullet-text-block">
                 <span class="bullet-headline">Hover-to-Expand Controls</span>
-                <span class="bullet-desc">Hover mouse over the HUD pill to instantly toggle Noise Canceling, Ambient passthrough, or Off without opening the app.</span>
+                <span class="bullet-desc">Hover mouse over the HUD pill to instantly toggle Noise Canceling, Ambient passthrough, or Off.</span>
               </div>
             </div>
             <div class="feature-bullet">
@@ -508,8 +516,8 @@
                 <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
               </div>
               <div class="bullet-text-block">
-                <span class="bullet-headline">Model-Aware Finish Assets</span>
-                <span class="bullet-desc">Shows your exact headphone model and selected finish (Midnight Blue, Platinum Silver, Black, Smoky Pink).</span>
+                <span class="bullet-headline">Model-Aware Telemetry</span>
+                <span class="bullet-desc">Shows your exact headphone model and selected finish (Midnight Blue, Platinum Silver, Black).</span>
               </div>
             </div>
           </div>
@@ -520,7 +528,6 @@
     <script>
       const tl = gsap.timeline({ paused: true });
 
-      // Clean fluid presentation settle
       tl.from("#notchPanels", { opacity: 0, y: 20, duration: 0.8, ease: "power2.out" }, 0.2);
       tl.from("#productShowcase", { opacity: 0, y: 20, duration: 0.8, ease: "power2.out" }, 0.4);
 
