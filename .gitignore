@@ -12,6 +12,8 @@ build/
 
 # IDE & AI Assistant metadata
 .agent/
+.agents/
+skills-lock.json
 .claude/
 .cursor/
 .gemini/
