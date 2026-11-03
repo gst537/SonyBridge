@@ -37,16 +37,16 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           mkdir -p dist
-          mv "build/Release/SonyHeadphonesClient.app" "build/Release/XM6 Hub.app"
-          codesign --force --deep --sign - "build/Release/XM6 Hub.app" || true
+          mv "build/Release/SonyHeadphonesClient.app" "build/Release/Sony Hub.app"
+          codesign --force --deep --sign - "build/Release/Sony Hub.app" || true
           cd build/Release
-          zip -r -y "../../dist/XM6-Hub.app.zip" "XM6 Hub.app"
+          zip -r -y "../../dist/Sony-Hub.app.zip" "Sony Hub.app"
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/XM6-Hub.app.zip
+          files: dist/Sony-Hub.app.zip
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

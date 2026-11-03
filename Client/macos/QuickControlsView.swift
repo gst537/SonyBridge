@@ -237,18 +237,18 @@ struct QuickControlsView: View {
     private var footer: some View {
         HStack {
             Button(action: openWindow) {
-                Text("Open XM6 Hub")
+                Text("Open Sony Hub")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(palette.accentText)
             }
-            .accessibilityLabel("Open full XM6 Hub window")
+            .accessibilityLabel("Open full Sony Hub window")
             Spacer()
             Button(action: quit) {
                 Text("Quit")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(palette.secondary)
             }
-            .accessibilityLabel("Quit XM6 Hub")
+            .accessibilityLabel("Quit Sony Hub")
         }
         .buttonStyle(PlainButtonStyle())
     }

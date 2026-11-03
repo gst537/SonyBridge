@@ -190,10 +190,10 @@ final class GlobalHotkeyManager {
         if let device = device {
             let name = device.name.isEmpty ? device.address : device.name
             let batt = model.batteryLevel >= 0 ? " · \(model.batteryLevel)%" : ""
-            statusItem.button?.toolTip = "\(model.deviceName.isEmpty ? "XM6 Hub" : model.deviceName)\(batt) · \(modeDesc) [Playing on \(name)]"
+            statusItem.button?.toolTip = "\(model.deviceName.isEmpty ? "Sony Hub" : model.deviceName)\(batt) · \(modeDesc) [Playing on \(name)]"
         } else {
             let batt = model.batteryLevel >= 0 ? " · \(model.batteryLevel)%" : ""
-            statusItem.button?.toolTip = model.connected ? "\(model.deviceName)\(batt) · \(modeDesc)" : "XM6 Hub (Disconnected)"
+            statusItem.button?.toolTip = model.connected ? "\(model.deviceName)\(batt) · \(modeDesc)" : "Sony Hub (Disconnected)"
         }
     }
 
@@ -257,8 +257,8 @@ final class GlobalHotkeyManager {
             menu.addItem(connect)
         }
         menu.addItem(.separator())
-        menu.addItem(actionItem("Open XM6 Hub", #selector(openWindow)))
-        menu.addItem(actionItem("Quit XM6 Hub", #selector(quit), key: "q"))
+        menu.addItem(actionItem("Open Sony Hub", #selector(openWindow)))
+        menu.addItem(actionItem("Quit Sony Hub", #selector(quit), key: "q"))
     }
 
     @objc private func pinToThisMac() { model.pinPlaybackToThisMac() }

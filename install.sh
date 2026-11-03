@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-# XM6 Hub — One-Command Installer
-APP_NAME="XM6 Hub"
+# Sony Hub — One-Command Installer
+APP_NAME="Sony Hub"
 INSTALL_PATH="/Applications/$APP_NAME.app"
 REPO="gst537/SonyBridge"
 
@@ -36,9 +36,11 @@ if [ "$CAN_BUILD_LOCAL" = true ] && [ "$1" != "--binary-only" ]; then
 
     echo "🚀 Installing to $INSTALL_PATH..."
     killall "SonyHeadphonesClient" 2>/dev/null || true
+    killall "XM6 Hub" 2>/dev/null || true
     killall "$APP_NAME" 2>/dev/null || true
     sleep 0.5
     rm -rf "$INSTALL_PATH"
+    rm -rf "/Applications/XM6 Hub.app" 2>/dev/null || true
     rm -rf "/Applications/SonyHeadphonesClient.app" 2>/dev/null || true
     cp -R "$SCRIPT_DIR/build/Release/$APP_NAME.app" "/Applications/"
     xattr -cr "$INSTALL_PATH"
@@ -57,17 +59,24 @@ LATEST_URL=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep
 if [ -n "$LATEST_URL" ]; then
     TMP_DIR=$(mktemp -d)
     echo "⬇️  Downloading $LATEST_URL..."
-    curl -fsSL "$LATEST_URL" -o "$TMP_DIR/XM6-Hub.app.zip"
+    curl -fsSL "$LATEST_URL" -o "$TMP_DIR/app.zip"
 
     echo "📦 Extracting application..."
-    unzip -q -o "$TMP_DIR/XM6-Hub.app.zip" -d "$TMP_DIR"
+    unzip -q -o "$TMP_DIR/app.zip" -d "$TMP_DIR"
     
     killall "SonyHeadphonesClient" 2>/dev/null || true
+    killall "XM6 Hub" 2>/dev/null || true
     killall "$APP_NAME" 2>/dev/null || true
     sleep 0.5
 
     rm -rf "$INSTALL_PATH"
-    cp -R "$TMP_DIR/$APP_NAME.app" "/Applications/"
+    rm -rf "/Applications/XM6 Hub.app" 2>/dev/null || true
+    rm -rf "/Applications/SonyHeadphonesClient.app" 2>/dev/null || true
+    if [ -d "$TMP_DIR/$APP_NAME.app" ]; then
+        cp -R "$TMP_DIR/$APP_NAME.app" "/Applications/"
+    elif [ -d "$TMP_DIR/XM6 Hub.app" ]; then
+        cp -R "$TMP_DIR/XM6 Hub.app" "$INSTALL_PATH"
+    fi
     xattr -cr "$INSTALL_PATH"
     rm -rf "$TMP_DIR"
 
