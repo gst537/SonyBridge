@@ -18,9 +18,7 @@ curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh |
 
 ### 🏝️ Dynamic Notch / Island Connection HUD (AirPods-Style)
 <p align="center">
-  <img src="docs/hud-compact.png" width="48%" alt="Dynamic Island Compact HUD" />
-  &nbsp;
-  <img src="docs/hud-expanded.png" width="48%" alt="Dynamic Island Quick Controls" />
+  <img src="docs/feature-hud-notch.png" width="100%" alt="AirPods-Style Dynamic Island Connection HUD" />
 </p>
 
 - **Animated Drop-Down Pill**: Slides smoothly from the MacBook notch / top screen edge whenever your headphones connect.
@@ -29,6 +27,10 @@ curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh |
 - **Configurable**: Toggle on/off or preview anytime from app Settings.
 
 ### 🎧 Listening Modes (Sound Connect Staging)
+<p align="center">
+  <img src="docs/feature-listening-modes.png" width="100%" alt="5 Dedicated Spatial Listening Modes" />
+</p>
+
 Five dedicated acoustic environments that dynamically tune the headset's hardware DSP and spatial surround processors:
 - **Standard**: Natural reference stereo balance.
 - **Cinema**: 360 Spatial acoustic stage, dialogue presence boost, and deep sub-bass rumble.
@@ -43,7 +45,7 @@ Five dedicated acoustic environments that dynamically tune the headset's hardwar
 
 ### 🎛️ Studio 10-Band Graphic Equalizer
 <p align="center">
-  <img src="docs/studio-showcase.png" width="96%" alt="Studio 10-Band EQ & Quick Controls" />
+  <img src="docs/feature-10band-eq.png" width="100%" alt="Studio 10-Band Hardware DSP Equalizer Console" />
 </p>
 
 - **Native 10-Band Hardware Control**: Direct hardware DSP modulation for WH-1000XM6 (`31Hz`, `63Hz`, `125Hz`, `250Hz`, `500Hz`, `1kHz`, `2kHz`, `4kHz`, `8kHz`, `16kHz`).
@@ -57,6 +59,10 @@ Five dedicated acoustic environments that dynamically tune the headset's hardwar
 - **Pin to This Mac**: Lock audio playback to your computer to prevent unwanted mobile interruptions.
 
 ### 🤝 Polite Mobile Coexistence (Sony Sound Connect Friendly)
+<p align="center">
+  <img src="docs/feature-polite-coexistence.png" width="100%" alt="Polite Mobile Coexistence and Bluetooth RFCOMM Arbitration" />
+</p>
+
 - Automatically detects when the official Sony Sound Connect app opens on your phone.
 - Politely yields the exclusive Bluetooth RFCOMM channel so your phone never encounters *"Unable to connect"* errors.
 - Displays a clean *"Active on iPhone"* status card with a 1-click `[ Reconnect to Mac ]` button.
@@ -76,7 +82,10 @@ Five dedicated acoustic environments that dynamically tune the headset's hardwar
 
 ---
 
-## ⌨️ Global Shortcuts
+## ⌨️ Global Shortcuts & Menu Bar Quick Controls
+<p align="center">
+  <img src="docs/feature-menubar-quickcontrols.png" width="100%" alt="macOS Menu Bar Quick Controls & Shortcuts" />
+</p>
 
 Control your headset instantly from any application without clicking:
 
