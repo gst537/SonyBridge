@@ -376,6 +376,19 @@ final class HeadphonesModel: ObservableObject {
         }
     }
 
+    // For 10-band XM6, effective hardware bands sent to the DSP incorporate the Clear Bass sub-bass layer:
+    // 31Hz: offset = round(clearBass * 0.6)
+    // 63Hz: offset = round(clearBass * 0.4)
+    var effectiveEqBands: [Int] {
+        guard tenBandEqualizer && eqBands.count == 10 else { return eqBands }
+        var result = eqBands
+        let subBassOffset = Int((Double(clearBass) * 0.6).rounded())
+        let midBassOffset = Int((Double(clearBass) * 0.4).rounded())
+        result[0] = min(max(result[0] + subBassOffset, 0), 12)
+        result[1] = min(max(result[1] + midBassOffset, 0), 12)
+        return result
+    }
+
     private var eqDebounceTimer: Timer?
 
     // Manual EQ (preset byte 0xA0 = 160). Called as the user drags a band or clear-bass slider.
@@ -389,24 +402,26 @@ final class HeadphonesModel: ObservableObject {
             let read = readEqBands()
             eqBands = read.count == 5 ? read : Array(repeating: 0, count: 5)
         }
+        let bandsToSend = tenBandEqualizer ? effectiveEqBands : eqBands
         if debounce {
             eqDebounceTimer?.invalidate()
             eqDebounceTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: false) { [weak self] _ in
                 guard let self = self else { return }
+                let currentBandsToSend = self.tenBandEqualizer ? self.effectiveEqBands : self.eqBands
                 if self.eqInFlight {
-                    self.pendingEq = (self.clearBass, self.eqBands)
+                    self.pendingEq = (self.clearBass, currentBandsToSend)
                     return
                 }
-                self.sendCustomEq((self.clearBass, self.eqBands))
+                self.sendCustomEq((self.clearBass, currentBandsToSend))
             }
             return
         }
         eqDebounceTimer?.invalidate()
         if eqInFlight {
-            pendingEq = (clearBass, eqBands)
+            pendingEq = (clearBass, bandsToSend)
             return
         }
-        sendCustomEq((clearBass, eqBands))
+        sendCustomEq((clearBass, bandsToSend))
     }
 
     private func sendCustomEq(_ sent: (bass: Int, bands: [Int])) {
@@ -565,14 +580,19 @@ final class HeadphonesModel: ObservableObject {
         if tenBandEqualizer {
             switch mode {
             case .standard:
+                clearBass = 0
                 eqBands = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
             case .cinema:
+                clearBass = 4
                 eqBands = [10, 9, 8, 6, 6, 7, 8, 8, 7, 7]
             case .bgm:
+                clearBass = 0
                 eqBands = [6, 6, 7, 7, 6, 6, 5, 5, 4, 3]
             case .concert:
+                clearBass = 3
                 eqBands = [7, 7, 8, 6, 6, 6, 7, 8, 9, 8]
             case .voice:
+                clearBass = -2
                 eqBands = [3, 4, 5, 6, 8, 9, 9, 8, 6, 5]
             }
             EQPresetManager.shared.activeProfileName = mode.rawValue

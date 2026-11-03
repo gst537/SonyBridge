@@ -30,7 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh |
   <img src="docs/feature-10band-eq.png" width="100%" alt="Sony Hub Equalizer and Menu Bar Controls" />
 </p>
 
-- **10-Band Hardware EQ**: Direct hardware DSP modulation for WH-1000XM6 (31Hz to 16kHz) and 5-band + Clear Bass for XM5/XM4.
+- **10-Band Hardware EQ & Clear Bass**: Direct hardware DSP modulation for WH-1000XM6 (31Hz to 16kHz) with dedicated **Clear Bass** dynamic sub-bass control, and 5-band + Clear Bass for XM5/XM4.
 - **Built-in Presets**: Flat, Cinema, BGM Focus, Concert Hall, Voice, Bass Boost, and custom user curves.
 - **Menu Bar Popover**: Fast access to noise control, battery telemetry, and audio routing.
 - **Option + Click**: Hold `⌥ Option` and click the menu bar icon to cycle Noise Canceling, Ambient Sound, and Off instantly.
@@ -55,14 +55,14 @@ curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh |
 
 ## Supported Devices
 
-| Model | 10-Band EQ | 5-Band EQ + Clear Bass | ANC / Ambient (1–20) | Multipoint |
+| Model | 10-Band EQ | Clear Bass | ANC / Ambient (1–20) | Multipoint |
 | :--- | :---: | :---: | :---: | :---: |
-| **WH-1000XM6** | Yes | — | Yes | Yes |
-| **WH-1000XM5** | — | Yes | Yes | Yes |
-| **WH-1000XM4** | — | Yes | Yes | Yes |
-| **WH-1000XM3** | — | Yes | Yes | — |
-| **WF-1000XM4 / XM5** | — | Yes | Yes | Yes |
-| **LinkBuds Series** | — | Yes | Yes | Yes |
+| **WH-1000XM6** | Yes | Yes (Hardware DSP) | Yes | Yes |
+| **WH-1000XM5** | — (5-Band) | Yes | Yes | Yes |
+| **WH-1000XM4** | — (5-Band) | Yes | Yes | Yes |
+| **WH-1000XM3** | — (5-Band) | Yes | Yes | — |
+| **WF-1000XM4 / XM5** | — (5-Band) | Yes | Yes | Yes |
+| **LinkBuds Series** | — (5-Band) | Yes | Yes | Yes |
 
 ---
 

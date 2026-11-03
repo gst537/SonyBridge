@@ -39,7 +39,7 @@ struct ContentView: View {
                 presetName: $newPresetName,
                 palette: palette
             ) { name in
-                eqManager.saveCurrentAsProfile(name: name, bands: model.eqBands)
+                eqManager.saveCurrentAsProfile(name: name, bands: model.eqBands, clearBass: model.clearBass)
             }
         }
     }
@@ -329,7 +329,7 @@ struct ContentView: View {
                 }
             }
 
-            EQPreview(bands: model.eqBands, range: model.tenBandEqualizer ? 0...12 : -10...10)
+            EQPreview(bands: model.effectiveEqBands, range: model.tenBandEqualizer ? 0...12 : -10...10)
 
             if model.tenBandEqualizer {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -459,6 +459,8 @@ struct ContentView: View {
                                 )
                         )
                     }
+
+                    clearBassControl
                 } else {
                     VStack(spacing: 8) {
                         ForEach(0..<min(model.eqBands.count, labels.count), id: \.self) { i in
@@ -484,6 +486,68 @@ struct ContentView: View {
             }
         }
         .themedCard()
+    }
+
+    private var clearBassControl: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 6) {
+                Image(systemName: "waveform.badge.plus")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(palette.accent)
+                Text("CLEAR BASS")
+                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                    .tracking(0.8)
+                    .foregroundColor(palette.primary)
+            }
+            .frame(width: 95, alignment: .leading)
+
+            StudioSlider(
+                value: Binding(
+                    get: { Double(model.clearBass) },
+                    set: {
+                        model.clearBass = Int($0.rounded())
+                        eqManager.activeProfileName = "Custom"
+                        model.applyCustomEq(debounce: true)
+                    }
+                ),
+                range: -10...10,
+                step: 1,
+                accentColor: palette.accent,
+                palette: palette
+            )
+            .accessibilityLabel("Clear Bass Level")
+            .accessibilityValue("\(model.clearBass > 0 ? "+" : "")\(model.clearBass)")
+
+            HStack(spacing: 4) {
+                Text("\(model.clearBass > 0 ? "+" : "")\(model.clearBass)")
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .foregroundColor(model.clearBass != 0 ? palette.accent : palette.secondary)
+                    .frame(width: 28, alignment: .trailing)
+
+                Button(action: {
+                    model.clearBass = 0
+                    eqManager.activeProfileName = "Custom"
+                    model.applyCustomEq(debounce: false)
+                }) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(model.clearBass != 0 ? palette.secondary : palette.secondary.opacity(0.3))
+                }
+                .buttonStyle(PlainButtonStyle())
+                .disabled(model.clearBass == 0)
+                .help("Reset Clear Bass to 0")
+            }
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.black.opacity(0.35))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(palette.cardStroke, lineWidth: 1)
+                )
+        )
     }
 
     // raw: the ten-band layout's 0...12 device steps (no dB mapping is known yet), shown unsigned.
@@ -888,6 +952,7 @@ struct CustomEQProfile: Identifiable, Codable, Equatable {
     var name: String
     var bands: [Int] // 10 values in 0...12
     var isBuiltIn: Bool = false
+    var clearBass: Int? = 0
 }
 
 final class EQPresetManager: ObservableObject {
@@ -897,16 +962,16 @@ final class EQPresetManager: ObservableObject {
     @Published var activeProfileName: String = ""
 
     static let defaultXM6Profiles: [CustomEQProfile] = [
-        CustomEQProfile(name: "Flat", bands: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6], isBuiltIn: true),
-        CustomEQProfile(name: "Cinema", bands: [10, 9, 8, 6, 6, 7, 8, 8, 7, 7], isBuiltIn: true),
-        CustomEQProfile(name: "BGM Focus", bands: [6, 6, 7, 7, 6, 6, 5, 5, 4, 3], isBuiltIn: true),
-        CustomEQProfile(name: "Concert Hall", bands: [7, 7, 8, 6, 6, 6, 7, 8, 9, 8], isBuiltIn: true),
-        CustomEQProfile(name: "Voice & Speech", bands: [3, 4, 5, 6, 8, 9, 9, 8, 6, 5], isBuiltIn: true),
-        CustomEQProfile(name: "Bass Boost", bands: [10, 9, 8, 7, 6, 6, 6, 7, 7, 7], isBuiltIn: true),
-        CustomEQProfile(name: "Excited", bands: [9, 8, 7, 6, 5, 5, 6, 8, 9, 10], isBuiltIn: true),
-        CustomEQProfile(name: "Vocal", bands: [4, 5, 5, 6, 8, 9, 8, 7, 6, 5], isBuiltIn: true),
-        CustomEQProfile(name: "Treble", bands: [5, 5, 6, 6, 6, 7, 8, 9, 10, 10], isBuiltIn: true),
-        CustomEQProfile(name: "Warm", bands: [8, 8, 7, 6, 6, 6, 5, 5, 4, 4], isBuiltIn: true),
+        CustomEQProfile(name: "Flat", bands: [6, 6, 6, 6, 6, 6, 6, 6, 6, 6], isBuiltIn: true, clearBass: 0),
+        CustomEQProfile(name: "Cinema", bands: [10, 9, 8, 6, 6, 7, 8, 8, 7, 7], isBuiltIn: true, clearBass: 4),
+        CustomEQProfile(name: "BGM Focus", bands: [6, 6, 7, 7, 6, 6, 5, 5, 4, 3], isBuiltIn: true, clearBass: 0),
+        CustomEQProfile(name: "Concert Hall", bands: [7, 7, 8, 6, 6, 6, 7, 8, 9, 8], isBuiltIn: true, clearBass: 3),
+        CustomEQProfile(name: "Voice & Speech", bands: [3, 4, 5, 6, 8, 9, 9, 8, 6, 5], isBuiltIn: true, clearBass: -2),
+        CustomEQProfile(name: "Bass Boost", bands: [10, 9, 8, 7, 6, 6, 6, 7, 7, 7], isBuiltIn: true, clearBass: 6),
+        CustomEQProfile(name: "Excited", bands: [9, 8, 7, 6, 5, 5, 6, 8, 9, 10], isBuiltIn: true, clearBass: 4),
+        CustomEQProfile(name: "Vocal", bands: [4, 5, 5, 6, 8, 9, 8, 7, 6, 5], isBuiltIn: true, clearBass: -1),
+        CustomEQProfile(name: "Treble", bands: [5, 5, 6, 6, 6, 7, 8, 9, 10, 10], isBuiltIn: true, clearBass: -2),
+        CustomEQProfile(name: "Warm", bands: [8, 8, 7, 6, 6, 6, 5, 5, 4, 4], isBuiltIn: true, clearBass: 2),
     ]
 
     private let storageKey = "XM6Hub_CustomEQProfiles"
@@ -938,13 +1003,14 @@ final class EQPresetManager: ObservableObject {
         }
     }
 
-    func saveCurrentAsProfile(name: String, bands: [Int]) {
+    func saveCurrentAsProfile(name: String, bands: [Int], clearBass: Int = 0) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         if let index = profiles.firstIndex(where: { $0.name.lowercased() == trimmed.lowercased() }) {
             profiles[index].bands = bands
+            profiles[index].clearBass = clearBass
         } else {
-            profiles.append(CustomEQProfile(name: trimmed, bands: bands, isBuiltIn: false))
+            profiles.append(CustomEQProfile(name: trimmed, bands: bands, isBuiltIn: false, clearBass: clearBass))
         }
         activeProfileName = trimmed
         saveProfiles()
@@ -962,6 +1028,7 @@ final class EQPresetManager: ObservableObject {
             activeProfileName = profile.name
             model.eqPreset = 0xA0
             model.eqBands = profile.bands
+            model.clearBass = profile.clearBass ?? 0
             model.applyCustomEq()
         }
     }

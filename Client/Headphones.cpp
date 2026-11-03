@@ -364,6 +364,7 @@ void Headphones::setEqualizerCustom(int clearBass, const std::vector<int>& bands
 
 		std::lock_guard guard(this->_propertyMtx);
 		this->_eqPreset = EQ_PRESET::MANUAL;
+		this->_eqClearBass = clearBass;
 		this->_eqBands = raw;
 		return;
 	}
