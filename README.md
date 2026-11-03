@@ -17,6 +17,12 @@ curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh |
 ## ✨ Features
 
 ### 🏝️ Dynamic Notch / Island Connection HUD (AirPods-Style)
+<p align="center">
+  <img src="docs/hud-compact.png" width="48%" alt="Dynamic Island Compact HUD" />
+  &nbsp;
+  <img src="docs/hud-expanded.png" width="48%" alt="Dynamic Island Quick Controls" />
+</p>
+
 - **Animated Drop-Down Pill**: Slides smoothly from the MacBook notch / top screen edge whenever your headphones connect.
 - **Glanceable Telemetry**: Displays headphone artwork, device model, connected status, and real-time battery percentage.
 - **Hover Expansion**: Expands on mouse hover into a quick control island with 1-tap **Noise Canceling**, **Ambient Sound**, and **Off** toggles, active Listening Mode badge, and an app launcher before auto-dismissing cleanly.
@@ -36,6 +42,10 @@ Five dedicated acoustic environments that dynamically tune the headset's hardwar
 - **Focus on Voice**: Isolates speech frequencies while letting background noise stay muted.
 
 ### 🎛️ Studio 10-Band Graphic Equalizer
+<p align="center">
+  <img src="docs/studio-showcase.png" width="96%" alt="Studio 10-Band EQ & Quick Controls" />
+</p>
+
 - **Native 10-Band Hardware Control**: Direct hardware DSP modulation for WH-1000XM6 (`31Hz`, `63Hz`, `125Hz`, `250Hz`, `500Hz`, `1kHz`, `2kHz`, `4kHz`, `8kHz`, `16kHz`).
 - **Tuned Built-in Profiles**: *Flat*, *Cinema*, *BGM Focus*, *Concert Hall*, *Voice & Speech*, *Bass Boost*, *Excited (V-Shape)*, *Vocal*, *Treble*, and *Warm*.
 - **Custom Preset Manager**: Save, name, manage, and delete unlimited personal EQ curves.
