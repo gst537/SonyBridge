@@ -265,47 +265,109 @@ bool Headphones::isBatteryCaseCharging() { std::lock_guard guard(this->_property
 void Headphones::requestEqualizer()
 {
 	auto isV1 = this->_conn.getProtocolVersion() == SonyProtocolVersion::V1;
-	if (!isV1 && this->_isWh1000Xm6())
+	if (isV1)
 	{
-		// GET 56 04 -> RET 57 04 <preset> <count=0a> <b1..b10>, raw device steps 0..12 with no bias and no
-		// clear-bass slot. Layout from a Sound Connect btsnoop capture, verified on a WH-1000XM6 (fw 3.1.5)
-		// by sony-device-center (marconvcm/sony-device-center#44). The legacy 56 00 frame is ACKed but ignored.
-		auto resp = this->_conn.sendCommandAndReadResponse(
-			{ (char)V2Command::EQ_GET, (char)V2Command::EQ_TEN_BAND }, V2Command::EQ_RET, V2Command::EQ_TEN_BAND);
-		if (resp.size() < 4) return;
-		size_t count = (unsigned char)resp[3];
-		if (resp.size() < 4 + count) return;
-		std::lock_guard guard(this->_propertyMtx);
-		this->_eqPreset = static_cast<EQ_PRESET>((unsigned char)resp[2]);
-		this->_hasEqualizer = true;
-		this->_eqClearBass = 0;
-		this->_eqBands.assign(resp.begin() + 4, resp.begin() + 4 + count);
-		for (auto& band : this->_eqBands) band = (unsigned char)band;
+		try
+		{
+			auto resp = this->_conn.sendCommandAndReadResponse(
+				{ (char)V1Command::EQ_GET, 0x01 }, V1Command::EQ_RET, 0x01);
+			if (resp.size() >= 3)
+			{
+				std::lock_guard guard(this->_propertyMtx);
+				auto rawPreset = (unsigned char)resp[2];
+				this->_eqPreset = (rawPreset == V1Command::MANUAL_EQ)
+					? EQ_PRESET::MANUAL
+					: static_cast<EQ_PRESET>(rawPreset);
+				this->_hasEqualizer = true;
+				if (resp.size() >= 10)
+				{
+					this->_eqClearBass = (unsigned char)resp[4] - 10;
+					for (int i = 0; i < 5; i++)
+					{
+						this->_eqBands[i] = (unsigned char)resp[5 + i] - 10;
+					}
+				}
+			}
+		}
+		catch (const std::exception&)
+		{
+		}
 		return;
 	}
-	auto subtype = isV1 ? 0x01 : 0x00;
-	// v1 uses subtype 01; v2 uses subtype 00. Both return the same six-band value layout.
-	auto resp = this->_conn.sendCommandAndReadResponse(
-		{ (char)(isV1 ? V1Command::EQ_GET : V2Command::EQ_GET), (char)subtype },
-		isV1 ? V1Command::EQ_RET : V2Command::EQ_RET,
-		subtype
-	);
-	if (resp.size() >= 3)
-	{
-		std::lock_guard guard(this->_propertyMtx);
-		auto rawPreset = (unsigned char)resp[2];
-		this->_eqPreset = (isV1 && rawPreset == V1Command::MANUAL_EQ)
-			? EQ_PRESET::MANUAL
-			: static_cast<EQ_PRESET>(rawPreset);
-		this->_hasEqualizer = true;
-		// When band data is present (57 00 <preset> 06 <bass+10> <b1..b5+10>), decode the -10..10 values.
-		if (resp.size() >= 10)
+
+	// For v2 devices (WH-1000XM6, XM5, etc):
+	bool preferTenBand = this->_isWh1000Xm6();
+	auto tryTenBand = [this]() -> bool {
+		try
 		{
-			this->_eqClearBass = (unsigned char)resp[4] - 10;
-			for (int i = 0; i < 5; i++)
+			// GET 56 04 -> RET 57 04 <preset> <count=0a> <b1..b10>
+			auto resp = this->_conn.sendCommandAndReadResponse(
+				{ (char)V2Command::EQ_GET, (char)V2Command::EQ_TEN_BAND }, V2Command::EQ_RET, V2Command::EQ_TEN_BAND);
+			if (resp.size() >= 3)
 			{
-				this->_eqBands[i] = (unsigned char)resp[5 + i] - 10;
+				std::lock_guard guard(this->_propertyMtx);
+				this->_eqPreset = static_cast<EQ_PRESET>((unsigned char)resp[2]);
+				this->_hasEqualizer = true;
+				this->_eqClearBass = 0;
+				if (resp.size() >= 4)
+				{
+					size_t count = (unsigned char)resp[3];
+					if (resp.size() >= 4 + count && count > 0)
+					{
+						this->_eqBands.assign(resp.begin() + 4, resp.begin() + 4 + count);
+						for (auto& band : this->_eqBands) band = (unsigned char)band;
+					}
+				}
+				return true;
 			}
+		}
+		catch (const std::exception&)
+		{
+		}
+		return false;
+	};
+
+	auto tryFiveBand = [this]() -> bool {
+		try
+		{
+			// GET 56 00 -> RET 57 00 <preset> 06 <bass+10> <b1..b5+10>
+			auto resp = this->_conn.sendCommandAndReadResponse(
+				{ (char)V2Command::EQ_GET, 0x00 }, V2Command::EQ_RET, 0x00);
+			if (resp.size() >= 3)
+			{
+				std::lock_guard guard(this->_propertyMtx);
+				auto rawPreset = (unsigned char)resp[2];
+				this->_eqPreset = static_cast<EQ_PRESET>(rawPreset);
+				this->_hasEqualizer = true;
+				if (resp.size() >= 10)
+				{
+					this->_eqClearBass = (unsigned char)resp[4] - 10;
+					for (int i = 0; i < 5; i++)
+					{
+						this->_eqBands[i] = (unsigned char)resp[5 + i] - 10;
+					}
+				}
+				return true;
+			}
+		}
+		catch (const std::exception&)
+		{
+		}
+		return false;
+	};
+
+	if (preferTenBand)
+	{
+		if (!tryTenBand())
+		{
+			tryFiveBand();
+		}
+	}
+	else
+	{
+		if (!tryFiveBand())
+		{
+			tryTenBand();
 		}
 	}
 }
@@ -319,7 +381,6 @@ EQ_PRESET Headphones::getEqualizerPreset()
 
 void Headphones::setEqualizerPreset(EQ_PRESET preset)
 {
-	if (!this->hasEqualizer()) throw std::logic_error("Equalizer capability has not been confirmed");
 	auto isV1 = this->_conn.getProtocolVersion() == SonyProtocolVersion::V1;
 	auto rawPreset = (unsigned char)preset;
 	if (isV1 && preset == EQ_PRESET::MANUAL) rawPreset = V1Command::MANUAL_EQ;
@@ -333,6 +394,7 @@ void Headphones::setEqualizerPreset(EQ_PRESET preset)
 	{
 		std::lock_guard guard(this->_propertyMtx);
 		this->_eqPreset = preset;
+		this->_hasEqualizer = true;
 	}
 	// The band values that go with the new preset live on the device, not here: selecting MANUAL restores
 	// the custom curve the user last stored on the headphones, and every other preset has its own fixed
@@ -350,7 +412,6 @@ void Headphones::setEqualizerPreset(EQ_PRESET preset)
 
 void Headphones::setEqualizerCustom(int clearBass, const std::vector<int>& bands)
 {
-	if (!this->hasEqualizer()) throw std::logic_error("Equalizer capability has not been confirmed");
 	auto isV1 = this->_conn.getProtocolVersion() == SonyProtocolVersion::V1;
 	if (!isV1 && this->_isWh1000Xm6())
 	{
@@ -366,6 +427,7 @@ void Headphones::setEqualizerCustom(int clearBass, const std::vector<int>& bands
 		this->_eqPreset = EQ_PRESET::MANUAL;
 		this->_eqClearBass = clearBass;
 		this->_eqBands = raw;
+		this->_hasEqualizer = true;
 		return;
 	}
 	// v1 selects custom EQ with 0xff/subtype 01; v2 uses 0xa0/subtype 00.

@@ -500,15 +500,14 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
         completion(NO, @"Not connected.");
         return;
     }
-    if (!_hp->hasEqualizer()) {
-        completion(NO, @"Equalizer control isn't supported on this device yet.");
-        return;
-    }
     auto hp = _hp;
     dispatch_async(_cmdQueue, ^{
         NSString *error = nil;
         BOOL ok = YES;
         try {
+            if (!hp->hasEqualizer()) {
+                try { hp->requestEqualizer(); } catch (...) {}
+            }
             hp->setEqualizerPreset(static_cast<EQ_PRESET>((unsigned char)preset));
         } catch (std::exception &exc) {
             ok = NO;
@@ -521,8 +520,8 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
 }
 
 - (void)setCustomEqualizerBass:(NSInteger)bass bands:(NSArray<NSNumber *> *)bands completion:(void (^)(BOOL, NSString * _Nullable))completion {
-    if (!_hp || !self.connected || !_hp->hasEqualizer()) {
-        completion(NO, @"Equalizer control isn't supported on this device yet.");
+    if (!_hp || !self.connected) {
+        completion(NO, @"Not connected.");
         return;
     }
     std::vector<int> cbands;
@@ -532,6 +531,9 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
     dispatch_async(_cmdQueue, ^{
         NSString *error = nil; BOOL ok = YES;
         try {
+            if (!hp->hasEqualizer()) {
+                try { hp->requestEqualizer(); } catch (...) {}
+            }
             hp->setEqualizerCustom(cbass, cbands);
         } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
