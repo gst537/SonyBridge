@@ -547,3 +547,5 @@ Client/imgui.ini
 Client/linux/sonyheadphonesclient.build/
 
 .superpowers/
+.playwright-mcp/
+

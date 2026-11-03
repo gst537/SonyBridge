@@ -11,6 +11,7 @@ struct ContentView: View {
     @StateObject private var model = HeadphonesModel.shared
     @StateObject private var eqManager = EQPresetManager.shared
     @StateObject private var launchManager = LaunchAtLoginManager.shared
+    @StateObject private var colorManager = HeadphoneColorwayManager.shared
     @State private var showAbout = false
     @State private var showingSavePresetAlert = false
     @State private var newPresetName = ""
@@ -183,6 +184,34 @@ struct ContentView: View {
             }
 
             StatusChips(model: model)
+
+            // Headphone finish colorway swatches
+            let available = HeadphoneColorway.availableColors(for: model.deviceName)
+            if !available.isEmpty {
+                HStack(spacing: 8) {
+                    ForEach(available) { color in
+                        let selected = colorManager.selectedColor(for: model.deviceName) == color
+                        Button(action: {
+                            withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                                colorManager.setColor(color, for: model.deviceName)
+                            }
+                        }) {
+                            Circle()
+                                .fill(color.swatchColor)
+                                .frame(width: 16, height: 16)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(selected ? palette.accent : Color.white.opacity(0.18), lineWidth: selected ? 2 : 1)
+                                )
+                                .scaleEffect(selected ? 1.2 : 1.0)
+                        }
+                        .buttonStyle(PlainButtonStyle())
+                        .help(color.displayName)
+                        .accessibilityLabel("Select \(color.displayName) finish")
+                    }
+                }
+                .padding(.top, 2)
+            }
         }
         .padding(.bottom, 6)
     }
@@ -784,6 +813,30 @@ struct ContentView: View {
                     themeOption(option)
                 }
             }
+
+            sectionLabel("Headphone Finish")
+                .padding(.top, 12)
+                .padding(.bottom, 6)
+            HStack(spacing: 6) {
+                ForEach(HeadphoneColorway.availableColors(for: model.deviceName)) { color in
+                    let selected = colorManager.selectedColor(for: model.deviceName) == color
+                    Button(action: {
+                        colorManager.setColor(color, for: model.deviceName)
+                    }) {
+                        HStack(spacing: 5) {
+                            Circle().fill(color.swatchColor).frame(width: 10, height: 10)
+                            Text(color.displayName)
+                                .font(.system(size: 10.5, weight: selected ? .semibold : .regular))
+                                .foregroundColor(selected ? palette.primary : palette.secondary)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 4)
+                        .background(selected ? palette.accent.opacity(0.18) : Color(white: 1.0, opacity: 0.05))
+                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+            }
             Divider().background(palette.cardStroke).padding(.vertical, 10)
             Text("SonyBridge · not affiliated with Sony")
                 .font(.system(size: 10))
@@ -1015,19 +1068,35 @@ struct ProductImage: View {
     let deviceName: String
     let size: CGFloat
 
+    @ObservedObject private var colorManager = HeadphoneColorwayManager.shared
     @Environment(\.appTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
 
     private var resolvedImageName: String? {
         let lower = deviceName.lowercased()
+        let color = colorManager.selectedColor(for: deviceName).rawValue
+
         if lower.contains("xm6") || lower.contains("wh-1000xm6") {
+            let candidate = "wh-1000xm6-\(color)"
+            if NSImage(named: candidate) != nil { return candidate }
+            let fallback = "wh-1000xm5-\(color)"
+            if NSImage(named: fallback) != nil { return fallback }
             return "wh-1000xm6"
         }
-        if lower.contains("xm5") {
-            return lower.contains("wf-") ? "wf-1000xm5" : "wh-1000xm5"
+        if lower.contains("xm5") && !lower.contains("wf-") {
+            let candidate = "wh-1000xm5-\(color)"
+            if NSImage(named: candidate) != nil { return candidate }
+            return "wh-1000xm5"
         }
-        if lower.contains("xm4") {
-            return lower.contains("wf-") ? "wf-1000xm4" : "wh-1000xm4"
+        if lower.contains("xm4") && !lower.contains("wf-") {
+            let candidate = "wh-1000xm4-\(color)"
+            if NSImage(named: candidate) != nil { return candidate }
+            return "wh-1000xm4"
+        }
+        if lower.contains("wf-1000xm5") {
+            let candidate = "wf-1000xm5-\(color)"
+            if NSImage(named: candidate) != nil { return candidate }
+            return "wf-1000xm5"
         }
         if lower.contains("xm3") {
             return "wh-1000xm3"
@@ -1045,6 +1114,7 @@ struct ProductImage: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
+                .id("\(name)_\(colorManager.selectedColor(for: deviceName).rawValue)")
         } else {
             Image(systemName: "headphones")
                 .font(.system(size: size * 0.48, weight: .thin))
