@@ -102,6 +102,14 @@ void Headphones::setDeviceName(const std::string& name)
 {
 	std::lock_guard guard(this->_propertyMtx);
 	this->_deviceName = name;
+	if (this->_isWh1000Xm6())
+	{
+		this->_hasEqualizer = true;
+		if (this->_eqBands.size() != 10)
+		{
+			this->_eqBands.assign(10, 6);
+		}
+	}
 }
 
 // True for Sony's true-wireless earbuds, which report a battery per earbud instead of one for the
@@ -358,6 +366,7 @@ void Headphones::requestEqualizer()
 
 	if (preferTenBand)
 	{
+		this->_hasEqualizer = true;
 		if (!tryTenBand())
 		{
 			tryFiveBand();
@@ -1059,13 +1068,16 @@ void Headphones::setChanges()
 		if (protocolVersion == SonyProtocolVersion::V2)
 		{
 			// v2 has no separate "disabled" level - NC vs Ambient Sound is its own field, and level is 1-based.
+			// WH-1000XM6 applies noise control under inquired type 0x19 (0x17 returns zeros / is ignored).
 			char asmLevel = static_cast<char>(asmLevelProperty.desired > 0 ? asmLevelProperty.desired : 1);
+			unsigned char ncasmType = this->_isWh1000Xm6() ? V2Command::NCASM_TYPE_XM6 : V2Command::NCASM_TYPE;
 
 			this->_conn.sendCommand(CommandSerializer::serializeNcAndAsmSettingV2(
 				ambientSoundControl.desired ? NC_ASM_EFFECT::ON : NC_ASM_EFFECT::OFF,
 				asmLevelProperty.desired > 0 ? NC_ASM_SETTING_TYPE_V2::AMBIENT_SOUND : NC_ASM_SETTING_TYPE_V2::NOISE_CANCELLING,
 				focusOnVoice.desired ? ASM_ID::VOICE : ASM_ID::NORMAL,
-				asmLevel
+				asmLevel,
+				ncasmType
 			));
 		}
 		else

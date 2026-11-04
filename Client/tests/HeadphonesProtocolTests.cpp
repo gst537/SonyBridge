@@ -345,6 +345,14 @@ int main()
 	xm6.setEqualizerPreset(EQ_PRESET::OFF);
 	require(observedXm6->sent(bytes({ 0x58, 0x04, 0x00, 0x00 })), "XM6 preset must use inquired type 04");
 
+	// XM6 noise control SET must use inquired type 0x19 (68 19 01 ...)
+	xm6.setAmbientSoundControl(true);
+	xm6.setAsmLevel(0); // Noise Canceling
+	xm6.setFocusOnVoice(false);
+	xm6.setChanges();
+	require(observedXm6->sent(bytes({ 0x68, 0x19, 0x01, 0x01, 0x00, 0x00, 0x01 })),
+		"XM6 noise control SET must use inquired type 0x19: 68 19 01 01 00 00 01");
+
 	// Any other v2 headset that answered 66 17 with zeros must not be read as "Off" either.
 	auto fakeZeros = std::make_unique<FakeV2Connector>();
 	fakeZeros->reply = [](const Buffer& request) -> Buffer {

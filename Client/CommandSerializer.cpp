@@ -190,13 +190,13 @@ namespace CommandSerializer
 		return ret;
 	}
 
-	Buffer serializeNcAndAsmSettingV2(NC_ASM_EFFECT ncAsmEffect, NC_ASM_SETTING_TYPE_V2 ncAsmSettingType, ASM_ID voicePassthrough, char asmLevel)
+	Buffer serializeNcAndAsmSettingV2(NC_ASM_EFFECT ncAsmEffect, NC_ASM_SETTING_TYPE_V2 ncAsmSettingType, ASM_ID voicePassthrough, char asmLevel, unsigned char inquiredType)
 	{
-		// v2 layout: 0x68 | 0x17 | 0x01 (not dragging) | [NC/ASM on?] | [NC:0 ASM:1] | [voice passthrough?] | [level]
-		// Reverse-engineered from https://github.com/mos9527/SonyHeadphonesClient (WF-1000XM5); WH family unverified.
+		// v2 layout: 0x68 | [inquiredType: 0x17 standard / 0x19 XM6] | 0x01 (not dragging) | [NC/ASM on?] | [NC:0 ASM:1] | [voice passthrough?] | [level]
+		// Reverse-engineered from https://github.com/mos9527/SonyHeadphonesClient (WF-1000XM5) and marconvcm/sony-device-center (WH-1000XM6).
 		Buffer ret;
 		ret.push_back(static_cast<unsigned char>(COMMAND_TYPE::NCASM_SET_PARAM));
-		ret.push_back(0x17);
+		ret.push_back(inquiredType);
 		ret.push_back(0x01);
 		ret.push_back(static_cast<unsigned char>(ncAsmEffect));
 		ret.push_back(static_cast<unsigned char>(ncAsmSettingType));

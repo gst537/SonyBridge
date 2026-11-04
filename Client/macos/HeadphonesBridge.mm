@@ -149,7 +149,7 @@ static NSString *SHCNormalizedAddress(NSString *address) {
 }
 
 - (BOOL)supportsEqualizer {
-    return _hp && _hp->hasEqualizer();
+    return _hp && (_hp->hasEqualizer() || _hp->isTenBandEqualizer());
 }
 
 - (NSInteger)clearBass {
@@ -288,7 +288,8 @@ static BOOL SHCLooksLikeSonyHeadset(NSString *name) {
         return;
     }
 
-    _deviceName = [device nameOrAddress];
+    NSString *bestName = [device name] ?: [device nameOrAddress];
+    _deviceName = bestName;
     _deviceMac = [device addressString];
     _hp = std::make_shared<Headphones>(*_bt);
     // Lets requestBattery() probe the per-earbud layout first on TWS models (WF-*/LinkBuds).
@@ -354,7 +355,8 @@ static BOOL SHCLooksLikeSonyHeadset(NSString *name) {
         return;
     }
 
-    _deviceName = [device nameOrAddress];
+    NSString *bestName = [device name] ?: [device nameOrAddress];
+    _deviceName = bestName;
     _deviceMac = [device addressString];
     _hp = std::make_shared<Headphones>(*_bt);
     _hp->setDeviceName(_deviceName ? [_deviceName UTF8String] : "");
