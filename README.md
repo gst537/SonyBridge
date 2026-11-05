@@ -138,7 +138,7 @@ cd SonyBridge
                             │
 ┌───────────────────────────▼────────────────────────────┐
 │                 HeadphonesBridge (Obj-C++)             │
-│        IOBluetooth Runloop  •  Serial Command Queue     │
+│        IOBluetooth Runloop  •  Serial Command Queue    │
 └───────────────────────────┬────────────────────────────┘
                             │
 ┌───────────────────────────▼────────────────────────────┐
