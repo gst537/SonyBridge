@@ -113,30 +113,32 @@ struct StudioFaderVisual: View {
     let label: String
     let value: Int // 0..12, center 6
     let theme: ShowcaseTheme
+    var compact: Bool = false
 
     var body: some View {
         let norm = Double(value) / 12.0
-        let travel: CGFloat = 80
-        let thumbHeight: CGFloat = 14
+        let travel: CGFloat = compact ? 56 : 80
+        let thumbHeight: CGFloat = compact ? 11 : 14
+        let thumbWidth: CGFloat = compact ? 18 : 22
         let thumbY = (1.0 - norm) * (travel - thumbHeight)
 
-        VStack(spacing: 5) {
+        VStack(spacing: compact ? 3 : 5) {
             Text(label)
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .font(.system(size: compact ? 8 : 9, weight: .bold, design: .monospaced))
                 .foregroundColor(theme.secondary)
 
             ZStack(alignment: .top) {
                 // Track Slot
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
                     .fill(Color.black.opacity(0.55))
-                    .frame(width: 5, height: travel)
+                    .frame(width: compact ? 4 : 5, height: travel)
                     .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
 
                 // Center Notch (0 dB)
                 Rectangle()
                     .fill(theme.secondary.opacity(0.35))
-                    .frame(width: 12, height: 1)
-                    .position(x: 13, y: travel / 2)
+                    .frame(width: compact ? 10 : 12, height: 1)
+                    .offset(y: travel / 2)
 
                 // Illuminated Level Line
                 let centerProgress = (travel - thumbHeight) / 2
@@ -144,34 +146,34 @@ struct StudioFaderVisual: View {
                 let barHeight = abs(centerProgress - thumbY)
                 RoundedRectangle(cornerRadius: 1.5)
                     .fill(theme.accent.opacity(0.85))
-                    .frame(width: 3, height: max(barHeight, 0))
-                    .position(x: 13, y: barTop + barHeight / 2)
+                    .frame(width: compact ? 2.5 : 3, height: max(barHeight, 0))
+                    .offset(y: barTop)
 
                 // Machined Cap
                 ZStack {
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                         .fill(LinearGradient(colors: [theme.faderCapTop, theme.faderCapBottom], startPoint: .top, endPoint: .bottom))
                         .shadow(color: Color.black.opacity(0.4), radius: 2, x: 0, y: 1)
 
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
 
                     Rectangle()
                         .fill(theme.accent.opacity(0.9))
-                        .frame(width: 16, height: 1)
+                        .frame(width: compact ? 12 : 16, height: 1)
                 }
-                .frame(width: 22, height: thumbHeight)
-                .position(x: 13, y: thumbY + thumbHeight / 2)
+                .frame(width: thumbWidth, height: thumbHeight)
+                .offset(y: thumbY)
             }
-            .frame(width: 26, height: travel)
+            .frame(width: thumbWidth + 4, height: travel)
 
             // Value
             let db = value - 6
             Text(db == 0 ? "0" : (db > 0 ? "+\(db)" : "\(db)"))
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                .font(.system(size: compact ? 8 : 9, weight: .semibold, design: .monospaced))
                 .foregroundColor(db != 0 ? theme.primary : theme.secondary.opacity(0.6))
         }
-        .frame(maxWidth: .infinity)
+        .frame(width: compact ? 25 : 28)
     }
 }
 
@@ -924,58 +926,150 @@ struct EqualizerFeatureVisual: View {
 struct ThemesShowcaseVisual: View {
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
-            themeMiniCard(name: "Studio Graphite", sub: "Machined dark graphite aluminum, calibrated faders", theme: .studioGraphite)
-            themeMiniCard(name: "Sony Signature", sub: "Champagne gold accents on deep acoustic obsidian", theme: .signatureGold)
-            themeMiniCard(name: "Native Glass", sub: "Translucent macOS optical vibrancy materials", theme: .nativeGlass)
+            themeCard(
+                name: "Studio Graphite",
+                badge: "DEFAULT",
+                sub: "Anodized space gray aluminum with warm studio amber telemetry",
+                theme: .studioGraphite,
+                eqBands: [8, 9, 7, 6, 6, 7, 8, 8, 9, 8]
+            )
+            themeCard(
+                name: "Sony Signature",
+                badge: "CHAMPAGNE",
+                sub: "Machined brass accents and warm metallic needles on obsidian",
+                theme: .signatureGold,
+                eqBands: [9, 8, 7, 6, 7, 8, 8, 9, 9, 8]
+            )
+            themeCard(
+                name: "Native Glass",
+                badge: "VIBRANCY",
+                sub: "Translucent optical vibrancy with macOS system blue highlights",
+                theme: .nativeGlass,
+                eqBands: [7, 8, 8, 7, 6, 7, 8, 9, 8, 9]
+            )
         }
         .padding(24)
-        .background(Color(hex: 0x0f0f10))
+        .background(Color(hex: 0x0a0a0c))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
     }
 
-    private func themeMiniCard(name: String, sub: String, theme: ShowcaseTheme) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(theme.primary)
+    private func themeCard(name: String, badge: String, sub: String, theme: ShowcaseTheme, eqBands: [Int]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            // Header
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(name)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(theme.primary)
+                    Spacer()
+                    Text(badge)
+                        .font(.system(size: 8.5, weight: .bold, design: .monospaced))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2.5)
+                        .background(theme.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(theme.accent.opacity(0.3), lineWidth: 0.5))
+                        .foregroundColor(theme.accentText)
+                }
+
                 Text(sub)
-                    .font(.system(size: 10))
+                    .font(.system(size: 10.5))
                     .foregroundColor(theme.secondary)
                     .lineLimit(2)
+                    .frame(height: 28, alignment: .topLeading)
             }
 
-            // Mini Console Preview
-            VStack(spacing: 8) {
+            // Mode Selector Bar
+            HStack(spacing: 6) {
+                modeSegment(title: "Noise Canceling", icon: "shield.fill", active: true, theme: theme)
+                modeSegment(title: "Ambient", icon: "waveform", active: false, theme: theme)
+                modeSegment(title: "Off", icon: "circle.slash", active: false, theme: theme)
+            }
+
+            // 10-Band EQ & Telemetry Rack
+            VStack(spacing: 10) {
                 HStack {
-                    Text("10-Band EQ")
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundColor(theme.accentText)
+                    HStack(spacing: 4) {
+                        Circle().fill(theme.accent).frame(width: 5, height: 5)
+                        Text("10-Band EQ")
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundColor(theme.accentText)
+                    }
                     Spacer()
-                    Text("LDAC 96k")
-                        .font(.system(size: 9, design: .monospaced))
+                    Text("LDAC 96kHz")
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
                         .foregroundColor(theme.secondary)
                 }
 
-                FrequencyCurveVisual(bands: [8, 9, 7, 6, 6, 7, 8, 8, 9, 8], theme: theme)
+                // Calibrated Curve Visual
+                FrequencyCurveVisual(bands: eqBands, theme: theme)
+                    .frame(height: 38)
 
+                // Precision Faders Rack
                 HStack(spacing: 3) {
-                    let bands = [8, 9, 7, 6, 6, 7, 8, 8, 9, 8]
                     let labels = ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
                     ForEach(0..<labels.count, id: \.self) { i in
-                        StudioFaderVisual(label: labels[i], value: bands[i], theme: theme)
+                        StudioFaderVisual(label: labels[i], value: eqBands[i], theme: theme, compact: true)
                     }
                 }
+                .padding(.vertical, 6)
+                .padding(.horizontal, 4)
+                .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 6))
             }
-            .padding(10)
+            .padding(12)
             .background(theme.card, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.cardStroke, lineWidth: 1))
+
+            // Bottom Acoustic Telemetry Bar
+            HStack {
+                HStack(spacing: 5) {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 9))
+                        .foregroundColor(theme.accent)
+                    Text("83%")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundColor(theme.primary)
+                }
+
+                Spacer()
+
+                HStack(spacing: 4) {
+                    Circle().fill(Color(hex: 0x4cc38a)).frame(width: 4, height: 4)
+                    Text("ANC Active")
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundColor(theme.secondary)
+                }
+
+                Spacer()
+
+                Text("WH-1000XM6")
+                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                    .foregroundColor(theme.primary.opacity(0.85))
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .background(theme.raised, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.cardStroke, lineWidth: 0.5))
         }
-        .padding(14)
-        .frame(width: 250)
+        .padding(16)
+        .frame(width: 356)
         .background(theme.background, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
+    }
+
+    private func modeSegment(title: String, icon: String, active: Bool, theme: ShowcaseTheme) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 9, weight: .semibold))
+            Text(title)
+                .font(.system(size: 9.5, weight: active ? .semibold : .regular))
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 24)
+        .background(active ? theme.raised : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(active ? Color.white.opacity(0.12) : Color.clear, lineWidth: 0.8))
+        .foregroundColor(active ? theme.primary : theme.secondary)
     }
 }
 
