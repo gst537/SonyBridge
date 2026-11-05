@@ -70,121 +70,73 @@ int MacOSBluetoothConnector::send(char* buf, size_t length)
 
 void MacOSBluetoothConnector::connectToMac(MacOSBluetoothConnector* macOSBluetoothConnector, std::promise<void> connectPromise)
 {
-    // get device
-    IOBluetoothDevice *device = (__bridge IOBluetoothDevice *)macOSBluetoothConnector->rfcommDevice;
-    // create new channel
-    IOBluetoothRFCOMMChannel *channel = [[IOBluetoothRFCOMMChannel alloc] init];
+    // Legacy helper kept for API compatibility if needed
+    connectPromise.set_value();
+}
+
+void MacOSBluetoothConnector::connect(const std::string& addrStr){
+    // Reconnects must reap the previous connection first.
+    disconnect();
+
+    // convert mac address to nsstring
+    NSString *addressNSString = [NSString stringWithCString:addrStr.c_str() encoding:[NSString defaultCStringEncoding]];
+    // get device based on mac address
+    IOBluetoothDevice *device = [IOBluetoothDevice deviceWithAddressString:addressNSString];
+    if (!device) {
+        throw RecoverableException("Device not found.", false);
+    }
+    if (![device isConnected]) {
+        [device openConnection];
+    }
 
     // try the v1 service UUID first, then fall back to the v2 (newer-generation) UUID.
     IOBluetoothSDPUUID *sppServiceUUIDV1 = [IOBluetoothSDPUUID uuidWithBytes:(void*)SERVICE_UUID_IN_BYTES length: 16];
     IOBluetoothSDPServiceRecord *sppServiceRecord = [device getServiceRecordForUUID:sppServiceUUIDV1];
-    SonyProtocolVersion protocolVersion = SonyProtocolVersion::V1;
-#ifdef SHC_DEBUG_PROTOCOL
-    fprintf(stderr, "[connect] v1 getServiceRecordForUUID -> %s\n", sppServiceRecord == nil ? "nil" : "found");
-#endif
+    SonyProtocolVersion proto = SonyProtocolVersion::V1;
 
     if (sppServiceRecord == nil) {
         IOBluetoothSDPUUID *sppServiceUUIDV2 = [IOBluetoothSDPUUID uuidWithBytes:(void*)SERVICE_UUID_V2_IN_BYTES length: 16];
         sppServiceRecord = [device getServiceRecordForUUID:sppServiceUUIDV2];
-        protocolVersion = SonyProtocolVersion::V2;
-#ifdef SHC_DEBUG_PROTOCOL
-        fprintf(stderr, "[connect] v2 getServiceRecordForUUID -> %s\n", sppServiceRecord == nil ? "nil" : "found");
-#endif
+        proto = SonyProtocolVersion::V2;
     }
 
     if (sppServiceRecord == nil) {
-        RecoverableException exc = RecoverableException("Couldn't find the Sony service record on this device (neither protocol version) - is this a supported headset?", false);
-        std::exception_ptr excPtr = std::make_exception_ptr(exc);
-        connectPromise.set_exception(excPtr);
-        return;
+        throw RecoverableException("Couldn't find the Sony service record on this device (neither protocol version) - is this a supported headset?", false);
     }
 
     // get rfcommChannelID from sppServiceRecord
     UInt8 rfcommChannelID = 0;
     IOReturn channelIdStatus = [sppServiceRecord getRFCOMMChannelID:&rfcommChannelID];
-#ifdef SHC_DEBUG_PROTOCOL
-    fprintf(stderr, "[connect] protocolVersion=%s getRFCOMMChannelID -> 0x%x, channelID=%u\n", protocolVersion == SonyProtocolVersion::V2 ? "V2" : "V1", channelIdStatus, (unsigned)rfcommChannelID);
-#endif
     if (channelIdStatus != kIOReturnSuccess) {
-        RecoverableException exc = RecoverableException("Found the Sony service record, but it has no RFCOMM channel.", false);
-        std::exception_ptr excPtr = std::make_exception_ptr(exc);
-        connectPromise.set_exception(excPtr);
-        return;
+        throw RecoverableException("Found the Sony service record, but it has no RFCOMM channel.", false);
     }
-    // setup delegate
-    AsyncCommDelegate* asyncCommDelegate = [[AsyncCommDelegate alloc] init];
-    asyncCommDelegate->delegateCPP = macOSBluetoothConnector;
-    // try to open channel
-    macOSBluetoothConnector->running = true;
-    IOReturn openResult = [device openRFCOMMChannelAsync:&channel withChannelID:rfcommChannelID delegate:asyncCommDelegate];
-#ifdef SHC_DEBUG_PROTOCOL
-    fprintf(stderr, "[connect] openRFCOMMChannelAsync -> 0x%x\n", openResult);
-#endif
-    if ( openResult != kIOReturnSuccess ) {
-        macOSBluetoothConnector->running = false;
-        RecoverableException exc = RecoverableException("Could not open the rfcomm.", false);
-        std::exception_ptr excPtr = std::make_exception_ptr(exc);
-        connectPromise.set_exception(excPtr);
-        return;
+
+    __block IOReturn openResult = kIOReturnError;
+    __block IOBluetoothRFCOMMChannel *channel = nil;
+    __block AsyncCommDelegate* asyncCommDelegate = nil;
+
+    void (^openBlock)(void) = ^{
+        asyncCommDelegate = [[AsyncCommDelegate alloc] init];
+        asyncCommDelegate->delegateCPP = this;
+        openResult = [device openRFCOMMChannelSync:&channel withChannelID:rfcommChannelID delegate:asyncCommDelegate];
+    };
+
+    if ([NSThread isMainThread]) {
+        openBlock();
+    } else {
+        dispatch_sync(dispatch_get_main_queue(), openBlock);
     }
-    // store the channel
+
+    if (openResult != kIOReturnSuccess || channel == nil) {
+        throw RecoverableException("Could not open the RFCOMM channel.", false);
+    }
+
     {
-        std::lock_guard<std::mutex> g(macOSBluetoothConnector->channelMtx);
-        macOSBluetoothConnector->rfcommchannel = (void*)CFBridgingRetain(channel);
+        std::lock_guard<std::mutex> g(channelMtx);
+        rfcommchannel = (void*)CFBridgingRetain(channel);
     }
-    macOSBluetoothConnector->protocolVersion = protocolVersion;
-
-    // tell the other tread that we are done connecting
-    connectPromise.set_value();
-
-    // Park until disconnect. Every delegate callback (data and channel-closed) is delivered on
-    // the main thread's run loop — this thread's run loop has no sources, so there is nothing
-    // to pump here. This frame's `channel` reference keeps the RFCOMM channel alive for the
-    // whole connection; the wait returns exactly once, when a running=false setter notifies.
-    // Setters must store running=false while holding disconnectionMutex (see disconnect()),
-    // or a notify landing between this predicate check and the block would be lost forever.
-    std::unique_lock<std::mutex> lk(macOSBluetoothConnector->disconnectionMutex);
-    macOSBluetoothConnector->disconnectionConditionVariable.wait(
-        lk, [&]() { return !macOSBluetoothConnector->running; });
-
-    lk.unlock();
-}
-void MacOSBluetoothConnector::connect(const std::string& addrStr){
-    // Reconnects must reap the previous worker first. Assigning over a joinable std::thread terminates.
-    if (uthread.joinable()) {
-        disconnect();
-    }
-    // convert mac address to nsstring
-    NSString *addressNSString = [NSString stringWithCString:addrStr.c_str() encoding:[NSString defaultCStringEncoding]];
-    // get device based on mac address
-    IOBluetoothDevice *device = [IOBluetoothDevice deviceWithAddressString:addressNSString];
-    // if device is not connected
-    if (![device isConnected]) {
-        [device openConnection];
-    }
-    std::promise<void> connectPromise;
-    std::future<void> connectFuture = connectPromise.get_future();
-
-    // store the device in a variable
-    rfcommDevice = (__bridge void*) device;
-    uthread = std::thread(MacOSBluetoothConnector::connectToMac, this, std::move(connectPromise));
-    
-    // Wait until SDP lookup and the asynchronous open request have started. If setup fails, reap the
-    // worker before propagating the exception so destruction cannot encounter a joinable thread.
-    try {
-        connectFuture.get();
-    } catch (...) {
-        // running=false must be stored under disconnectionMutex: connectToMac's untimed wait
-        // would otherwise miss a notify racing its predicate check and never wake.
-        {
-            std::lock_guard<std::mutex> g(disconnectionMutex);
-            running = false;
-        }
-        disconnectionConditionVariable.notify_all();
-        receiveDataConditionVariable.notify_all();
-        if (uthread.joinable()) uthread.join();
-        throw;
-    }
+    protocolVersion = proto;
+    running = true;
 }
 
 void MacOSBluetoothConnector::enqueueReceivedData(const unsigned char* data, size_t length)
