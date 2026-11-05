@@ -72,23 +72,22 @@ extension Palette {
         let electricBlue = Color(hex: 0x38bdf8)
         let cobaltBlue = Color(hex: 0x2563eb)
         return Palette(
-            background: AnyShapeStyle(Color(hex: 0x090d16)),
-            card: AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x111827), Color(hex: 0x0c121e)],
-                                               startPoint: .top, endPoint: .bottom)),
-            cardStroke: Color(hex: 0x1e293b),
-            raised: AnyShapeStyle(Color(hex: 0x162032)),
-            track: Color.black.opacity(0.4),
-            primary: Color(hex: 0xf1f5f9),
-            secondary: Color(hex: 0x94a3b8),
+            background: AnyShapeStyle(Color(hex: 0x141415)),
+            card: AnyShapeStyle(Color(hex: 0x19191b)),
+            cardStroke: Color.white.opacity(0.08),
+            raised: AnyShapeStyle(Color(hex: 0x232325)),
+            track: Color.black.opacity(0.35),
+            primary: Color(hex: 0xededed),
+            secondary: Color(hex: 0xa1a1a6),
             accent: electricBlue,
-            accentText: Color(hex: 0x60a5fa),
+            accentText: electricBlue,
             onAccent: .white,
-            danger: Color.red.opacity(0.9),
+            danger: Color(hex: 0xe5484d),
             selectedFill: cobaltBlue,
             selectedText: .white,
-            selectedStroke: electricBlue.opacity(0.5),
-            selectedShadow: cobaltBlue.opacity(0.45),
-            glow: electricBlue.opacity(0.35)
+            selectedStroke: Color.white.opacity(0.14),
+            selectedShadow: .clear,
+            glow: Color.white.opacity(0.04)
         )
     }()
 
@@ -96,54 +95,47 @@ extension Palette {
     static let glassDark = glass(dark: true)
 
     private static func glass(dark: Bool) -> Palette {
-        // controlAccentColor rather than Color.accentColor, which would resolve through the
-        // .accentColor(_:) the controls are given from this palette.
         let accent = Color(NSColor.controlAccentColor)
         return Palette(
-            background: AnyShapeStyle(LinearGradient(
-                colors: dark ? [Color(hex: 0x1a1d26), Color(hex: 0x15161b), Color(hex: 0x1c1924)]
-                             : [Color(hex: 0xdfe6f3), Color(hex: 0xeef0f6), Color(hex: 0xe6e2f0)],
-                startPoint: .topLeading, endPoint: .bottomTrailing)),
-            // ponytail: materials, not .glassEffect(); switch to .glassEffect() behind `if #available(macOS 26, *)`
-            // once the project builds with the macOS 26+ SDK in Xcode.
+            background: AnyShapeStyle(dark ? Color(hex: 0x141415) : Color(hex: 0xf5f5f7)),
             card: AnyShapeStyle(.regularMaterial),
-            cardStroke: Color.white.opacity(dark ? 0.1 : 0.8),
+            cardStroke: Color.white.opacity(dark ? 0.08 : 0.4),
             raised: AnyShapeStyle(.thinMaterial),
-            track: dark ? Color.black.opacity(0.25) : Color.gray.opacity(0.16),
+            track: dark ? Color.black.opacity(0.25) : Color.gray.opacity(0.12),
             primary: .primary,
             secondary: .secondary,
             accent: accent,
             accentText: accent,
             onAccent: .white,
-            danger: .red,
-            selectedFill: dark ? Color.white.opacity(0.2) : .white,
+            danger: Color(hex: 0xe5484d),
+            selectedFill: dark ? Color.white.opacity(0.16) : Color.black.opacity(0.08),
             selectedText: dark ? .primary : accent,
-            selectedStroke: .clear,
-            selectedShadow: Color.black.opacity(dark ? 0.3 : 0.12),
-            glow: Color.white.opacity(dark ? 0.12 : 0.95)
+            selectedStroke: Color.white.opacity(dark ? 0.12 : 0.2),
+            selectedShadow: .clear,
+            glow: Color.white.opacity(dark ? 0.04 : 0.4)
         )
     }
 
     static let sonySignature: Palette = {
-        let amber = Color(hex: 0xffa032)
-        let amberText = Color(hex: 0xffb456)
+        let gold = Color(hex: 0xd4af37)
+        let goldText = Color(hex: 0xe5a93c)
         return Palette(
-            background: AnyShapeStyle(Color(hex: 0x050505)),
-            card: AnyShapeStyle(Color(hex: 0x101010)),
-            cardStroke: Color(hex: 0x1f1f1f),
-            raised: AnyShapeStyle(Color.clear),
-            track: .clear,
-            primary: .white,
-            secondary: Color(hex: 0x8a8a8a),
-            accent: amber,
-            accentText: amberText,
+            background: AnyShapeStyle(Color(hex: 0x101012)),
+            card: AnyShapeStyle(Color(hex: 0x171719)),
+            cardStroke: Color.white.opacity(0.08),
+            raised: AnyShapeStyle(Color(hex: 0x202023)),
+            track: Color.black.opacity(0.35),
+            primary: Color(hex: 0xededed),
+            secondary: Color(hex: 0x9a9a9f),
+            accent: gold,
+            accentText: goldText,
             onAccent: .black,
-            danger: Color.red.opacity(0.9),
-            selectedFill: amber.opacity(0.14),
-            selectedText: amberText,
-            selectedStroke: amber,
+            danger: Color(hex: 0xe5484d),
+            selectedFill: gold.opacity(0.16),
+            selectedText: goldText,
+            selectedStroke: gold.opacity(0.6),
             selectedShadow: .clear,
-            glow: amber.opacity(0.22)
+            glow: Color.white.opacity(0.04)
         )
     }()
 }
@@ -167,24 +159,13 @@ private struct ThemedCard: ViewModifier {
 
     func body(content: Content) -> some View {
         let palette = theme.palette(colorScheme)
-        let shape = RoundedRectangle(cornerRadius: compact ? 12 : 16, style: .continuous)
-        let strokeStyle: AnyShapeStyle = theme.isSignature ?
-            AnyShapeStyle(palette.cardStroke) :
-            AnyShapeStyle(LinearGradient(
-                colors: [
-                    Color.white.opacity(colorScheme == .dark ? 0.14 : 0.65),
-                    palette.cardStroke,
-                    palette.cardStroke.opacity(0.3)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ))
+        let shape = RoundedRectangle(cornerRadius: compact ? 10 : 14, style: .continuous)
         return content
-            .padding(compact ? 12 : 18)
+            .padding(compact ? 12 : 16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(palette.card, in: shape)
-            .overlay(shape.strokeBorder(strokeStyle, lineWidth: 1))
-            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.35 : 0.08), radius: compact ? 6 : 10, x: 0, y: compact ? 2 : 4)
+            .overlay(shape.strokeBorder(palette.cardStroke, lineWidth: 1))
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.22 : 0.05), radius: compact ? 4 : 8, x: 0, y: compact ? 1 : 2)
     }
 }
 
@@ -283,7 +264,7 @@ struct CapsuleButton: View {
     }
 }
 
-// Light behind the product image: an acoustic soundstage spotlight with subtle resonance rings.
+// Precision acoustic stage backplate for the product showcase.
 struct HeroBackdrop: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
@@ -291,27 +272,13 @@ struct HeroBackdrop: View {
     var body: some View {
         let palette = theme.palette(colorScheme)
         ZStack {
-            if theme.isSignature {
-                Circle()
-                    .fill(RadialGradient(colors: [palette.glow.opacity(0), palette.glow],
-                                         center: .center, startRadius: 40, endRadius: 105))
-                ForEach(0..<3) { ring in
-                    Circle()
-                        .strokeBorder(palette.accent.opacity(0.3 - Double(ring) * 0.08), lineWidth: 1)
-                        .frame(width: 210 - CGFloat(ring) * 24, height: 210 - CGFloat(ring) * 24)
-                }
-            } else {
-                // Multi-layered acoustic lighting aura
-                Circle()
-                    .fill(RadialGradient(colors: [palette.glow, palette.glow.opacity(0)],
-                                         center: .center, startRadius: 10, endRadius: 105))
-                Circle()
-                    .strokeBorder(palette.accent.opacity(0.12), lineWidth: 1)
-                    .frame(width: 170, height: 170)
-                Circle()
-                    .strokeBorder(palette.accent.opacity(0.06), lineWidth: 1)
-                    .frame(width: 210, height: 210)
-            }
+            Circle()
+                .fill(Color(hex: 0x161618))
+            Circle()
+                .strokeBorder(palette.cardStroke, lineWidth: 1)
+            Circle()
+                .strokeBorder(Color.white.opacity(0.04), lineWidth: 1)
+                .frame(width: 170, height: 170)
         }
         .frame(width: 210, height: 210)
     }
@@ -367,11 +334,11 @@ struct EQPreview: View {
                         }
                     }
 
-                    // Ethereal luminous area under curve
+                    // Area under curve
                     EQCurve(levels: levels, closed: true)
                         .fill(
                             LinearGradient(
-                                colors: [accent.opacity(0.28), accent.opacity(0.02)],
+                                colors: [accent.opacity(0.12), accent.opacity(0.01)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -379,7 +346,7 @@ struct EQPreview: View {
 
                     // Precision smooth curve stroke
                     EQCurve(levels: levels, closed: false)
-                        .stroke(accent, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                        .stroke(accent, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
 
                     // Frequency band node markers
                     GeometryReader { geo in
@@ -392,8 +359,7 @@ struct EQPreview: View {
                             let y = h - inset - CGFloat(levels[i]) * (h - 2 * inset)
                             Circle()
                                 .fill(Color.white)
-                                .frame(width: 4, height: 4)
-                                .shadow(color: accent, radius: 2.5)
+                                .frame(width: 3.5, height: 3.5)
                                 .position(x: x, y: y)
                         }
                     }
@@ -516,31 +482,31 @@ struct StudioFader: View {
 
                     // Studio Fader Cap / Thumb
                     ZStack {
-                        // Cap body with metallic bevel
+                        // Machined aluminum cap body
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(
                                 LinearGradient(
                                     colors: [
-                                        isDragging ? Color(hex: 0x475569) : (isHovered ? Color(hex: 0x334155) : Color(hex: 0x1e293b)),
-                                        Color(hex: 0x0f172a)
+                                        isDragging ? Color(hex: 0x3e3e42) : (isHovered ? Color(hex: 0x333336) : Color(hex: 0x28282a)),
+                                        Color(hex: 0x18181a)
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .shadow(color: Color.black.opacity(0.55), radius: 2.5, x: 0, y: 1.5)
+                            .shadow(color: Color.black.opacity(0.4), radius: 2, x: 0, y: 1)
 
                         // Hairline specular border
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .strokeBorder(
-                                isDragging ? accentColor : (isHovered ? Color.white.opacity(0.35) : Color.white.opacity(0.18)),
+                                isDragging ? accentColor.opacity(0.8) : (isHovered ? Color.white.opacity(0.25) : Color.white.opacity(0.12)),
                                 lineWidth: 1
                             )
 
                         // Center hairline indicator
                         Rectangle()
-                            .fill(isDragging ? accentColor : Color.white.opacity(0.9))
-                            .frame(width: max(thumbWidth - 6, 8), height: 1.5)
+                            .fill(isDragging ? accentColor : Color.white.opacity(0.85))
+                            .frame(width: max(thumbWidth - 6, 8), height: 1)
                     }
                     .frame(width: thumbWidth, height: thumbHeight)
                     .position(x: trackWidth / 2, y: thumbY + thumbHeight / 2)
@@ -667,25 +633,25 @@ struct StudioSlider: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    isDragging ? Color(hex: 0x475569) : (isHovered ? Color(hex: 0x334155) : Color(hex: 0x1e293b)),
-                                    Color(hex: 0x0f172a)
+                                    isDragging ? Color(hex: 0x3e3e42) : (isHovered ? Color(hex: 0x333336) : Color(hex: 0x28282a)),
+                                    Color(hex: 0x18181a)
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
                         )
-                        .shadow(color: Color.black.opacity(0.5), radius: 2.5, x: 0, y: 1.5)
+                        .shadow(color: Color.black.opacity(0.4), radius: 2, x: 0, y: 1)
 
                     RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                         .strokeBorder(
-                            isDragging ? accentColor : (isHovered ? Color.white.opacity(0.4) : Color.white.opacity(0.2)),
+                            isDragging ? accentColor.opacity(0.8) : (isHovered ? Color.white.opacity(0.25) : Color.white.opacity(0.12)),
                             lineWidth: 1
                         )
 
                     // Vertical center grip line
                     Rectangle()
-                        .fill(isDragging ? accentColor : Color.white.opacity(0.9))
-                        .frame(width: 1.5, height: 11)
+                        .fill(isDragging ? accentColor : Color.white.opacity(0.85))
+                        .frame(width: 1, height: 10)
                 }
                 .frame(width: thumbWidth, height: 18)
                 .position(x: thumbX, y: trackHeight / 2)

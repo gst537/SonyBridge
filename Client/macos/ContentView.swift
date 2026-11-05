@@ -167,20 +167,14 @@ struct ContentView: View {
                 ProductImage(deviceName: model.deviceName, size: 190)
             }
 
-            VStack(spacing: 3) {
-                Text("SONY")
-                    .font(.system(size: 11, weight: .black, design: .default))
-                    .tracking(3.5)
-                    .foregroundColor(palette.secondary.opacity(0.85))
-
+            VStack(spacing: 4) {
                 Text(model.deviceName)
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.system(size: 20, weight: .semibold))
                     .foregroundColor(palette.primary)
 
-                Text("WIRELESS NOISE CANCELING STEREO HEADSET")
-                    .font(.system(size: 8.5, weight: .semibold))
-                    .tracking(1.4)
-                    .foregroundColor(palette.secondary.opacity(0.65))
+                Text("Wireless Noise Canceling Stereo Headset")
+                    .font(.system(size: 11, weight: .regular))
+                    .foregroundColor(palette.secondary)
             }
 
             StatusChips(model: model)
@@ -277,12 +271,12 @@ struct ContentView: View {
                 cardTitle("Listening Mode")
                 Spacer()
                 if model.supportsVpt {
-                    Text("360 SPATIAL")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    Text("Spatial Audio")
+                        .font(.system(size: 9.5, weight: .medium, design: .default))
                         .padding(.horizontal, 6)
-                        .padding(.vertical, 2.5)
-                        .background(palette.raised, in: RoundedRectangle(cornerRadius: 4))
-                        .foregroundColor(palette.accent)
+                        .padding(.vertical, 2)
+                        .background(palette.raised, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .foregroundColor(palette.secondary)
                 }
             }
 
@@ -304,12 +298,12 @@ struct ContentView: View {
             HStack(alignment: .center) {
                 HStack(spacing: 6) {
                     cardTitle("Equalizer")
-                    Text(model.tenBandEqualizer ? "10-BAND" : "5-BAND")
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    Text(model.tenBandEqualizer ? "10-band" : "5-band")
+                        .font(.system(size: 9.5, weight: .medium, design: .monospaced))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(palette.raised, in: RoundedRectangle(cornerRadius: 4))
-                        .foregroundColor(palette.accent)
+                        .background(palette.raised, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .foregroundColor(palette.secondary)
                 }
                 Spacer()
                 if model.tenBandEqualizer && model.eqPreset == 0xA0 {
@@ -401,10 +395,9 @@ struct ContentView: View {
                     // Studio-Grade 10-Band Graphic Equalizer Mixer Rack
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("CONSOLE RACK")
-                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                                .tracking(1.0)
-                                .foregroundColor(palette.secondary)
+                            Text("Frequency Response")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(palette.primary)
                             Spacer()
                             Button(action: {
                                 if let flat = eqManager.profiles.first(where: { $0.name == "Flat" }) {
@@ -494,9 +487,8 @@ struct ContentView: View {
                 Image(systemName: "waveform.badge.plus")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(palette.accent)
-                Text("CLEAR BASS")
-                    .font(.system(size: 9.5, weight: .bold, design: .monospaced))
-                    .tracking(0.8)
+                Text("Clear Bass")
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundColor(palette.primary)
             }
             .frame(width: 95, alignment: .leading)
@@ -1478,19 +1470,18 @@ struct ListeningModeControl: View {
                 if isSelected {
                     Circle()
                         .fill(palette.accent)
-                        .frame(width: 6, height: 6)
-                        .shadow(color: palette.accent.opacity(0.6), radius: 3)
+                        .frame(width: 5, height: 5)
                 }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(isSelected ? (theme.isSignature ? palette.raised : AnyShapeStyle(palette.accent.opacity(0.12))) : AnyShapeStyle(Color.clear))
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(isSelected ? palette.raised : AnyShapeStyle(Color.clear))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .strokeBorder(isSelected ? (theme.isSignature ? palette.accent : palette.accent.opacity(0.35)) : palette.cardStroke.opacity(0.35), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(isSelected ? Color.white.opacity(0.12) : palette.cardStroke.opacity(0.4), lineWidth: 1)
             )
         }
         .buttonStyle(PlainButtonStyle())

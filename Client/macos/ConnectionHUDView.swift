@@ -68,9 +68,8 @@ struct ConnectionHUDView: View {
 
                 HStack(spacing: 4) {
                     Circle()
-                        .fill(Color.green)
+                        .fill(Color(hex: 0x4cc38a))
                         .frame(width: 5, height: 5)
-                        .shadow(color: Color.green.opacity(0.6), radius: 2)
                     Text("Connected")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(palette.secondary)
@@ -85,13 +84,13 @@ struct ConnectionHUDView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(model.batteryCharging ? palette.accent : (model.batteryLevel <= 20 ? palette.danger : palette.accentText))
                     Text("\(model.batteryLevel)%")
-                        .font(.system(size: 11, weight: .bold, design: theme.isSignature ? .monospaced : .rounded))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundColor(palette.primary)
                 }
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3.5)
-                .background(palette.raised, in: Capsule())
-                .overlay(Capsule().strokeBorder(palette.cardStroke, lineWidth: 1))
+                .background(palette.raised, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(palette.cardStroke, lineWidth: 1))
             }
         }
     }
