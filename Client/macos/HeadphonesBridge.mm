@@ -497,20 +497,44 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
     });
 }
 
+- (BOOL)reconnectAndRetryLocked:(void (^)(Headphones *hp))action {
+    if (!_deviceMac || !_bt) return NO;
+    try {
+        _bt->disconnect();
+        _bt->connect([_deviceMac UTF8String]);
+        _hp = std::make_shared<Headphones>(*_bt);
+        _hp->setDeviceName(_deviceName ? [_deviceName UTF8String] : "");
+        _initialized = false;
+        _hp->initDevice();
+        _initialized = true;
+        action(_hp.get());
+        return YES;
+    } catch (...) {
+        return NO;
+    }
+}
+
 - (void)setEqualizerPreset:(NSInteger)preset completion:(void (^)(BOOL, NSString * _Nullable))completion {
     if (!_hp || !self.connected) {
         completion(NO, @"Not connected.");
         return;
     }
-    auto hp = _hp;
     dispatch_async(_cmdQueue, ^{
         NSString *error = nil;
         BOOL ok = YES;
-        try {
+        auto sendPreset = ^(Headphones *hp) {
             if (!hp->hasEqualizer()) {
                 try { hp->requestEqualizer(); } catch (...) {}
             }
             hp->setEqualizerPreset(static_cast<EQ_PRESET>((unsigned char)preset));
+        };
+        try {
+            sendPreset(self->_hp.get());
+        } catch (RecoverableException &exc) {
+            if (![self reconnectAndRetryLocked:sendPreset]) {
+                ok = NO;
+                error = @(exc.what());
+            }
         } catch (std::exception &exc) {
             ok = NO;
             error = @(exc.what());
@@ -529,14 +553,21 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
     std::vector<int> cbands;
     for (NSNumber *n in bands) cbands.push_back((int)n.integerValue);
     int cbass = (int)bass;
-    auto hp = _hp;
     dispatch_async(_cmdQueue, ^{
         NSString *error = nil; BOOL ok = YES;
-        try {
+        auto sendCustom = ^(Headphones *hp) {
             if (!hp->hasEqualizer()) {
                 try { hp->requestEqualizer(); } catch (...) {}
             }
             hp->setEqualizerCustom(cbass, cbands);
+        };
+        try {
+            sendCustom(self->_hp.get());
+        } catch (RecoverableException &exc) {
+            if (![self reconnectAndRetryLocked:sendCustom]) {
+                ok = NO;
+                error = @(exc.what());
+            }
         } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
     });
@@ -547,11 +578,18 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
         completion(NO, @"Not supported on this device.");
         return;
     }
-    auto hp = _hp;
     dispatch_async(_cmdQueue, ^{
         NSString *error = nil; BOOL ok = YES;
-        try {
+        auto sendDsee = ^(Headphones *hp) {
             hp->setDsee(enabled);
+        };
+        try {
+            sendDsee(self->_hp.get());
+        } catch (RecoverableException &exc) {
+            if (![self reconnectAndRetryLocked:sendDsee]) {
+                ok = NO;
+                error = @(exc.what());
+            }
         } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
     });
@@ -562,12 +600,19 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
         completion(NO, @"Surround VPT is not supported on this device.");
         return;
     }
-    auto hp = _hp;
     dispatch_async(_cmdQueue, ^{
         NSString *error = nil; BOOL ok = YES;
-        try {
+        auto sendVpt = ^(Headphones *hp) {
             hp->setVptType((int)preset);
             if (hp->isChanged()) hp->setChanges();
+        };
+        try {
+            sendVpt(self->_hp.get());
+        } catch (RecoverableException &exc) {
+            if (![self reconnectAndRetryLocked:sendVpt]) {
+                ok = NO;
+                error = @(exc.what());
+            }
         } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
     });
@@ -582,11 +627,10 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
         return;
     }
 
-    auto hp = _hp;
     dispatch_async(_cmdQueue, ^{
         NSString *error = nil;
         BOOL ok = YES;
-        try {
+        auto sendMode = ^(Headphones *hp) {
             switch (mode) {
                 case SHCAmbientModeOff:
                     hp->setAmbientSoundControl(false);
@@ -603,16 +647,23 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
                     break;
             }
             if (hp->isChanged()) hp->setChanges();
+        };
+
+        try {
+            sendMode(self->_hp.get());
         } catch (RecoverableException &exc) {
-            ok = NO;
-            error = @(exc.what());
+            if (self->_hp) self->_hp->discardAmbientChanges();
+            if (![self reconnectAndRetryLocked:sendMode]) {
+                ok = NO;
+                error = @(exc.what());
+            }
         } catch (std::exception &exc) {
             ok = NO;
             error = @(exc.what());
         }
         // The write never landed, so stop it counting as pending - otherwise the ambient read-back stays
         // suppressed and the UI freezes on a value the headphones never took.
-        if (!ok) hp->discardAmbientChanges();
+        if (!ok && self->_hp) self->_hp->discardAmbientChanges();
         dispatch_async(dispatch_get_main_queue(), ^{
             completion(ok, error);
         });

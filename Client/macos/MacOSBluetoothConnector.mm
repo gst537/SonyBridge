@@ -100,6 +100,18 @@ void MacOSBluetoothConnector::connect(const std::string& addrStr){
         proto = SonyProtocolVersion::V2;
     }
 
+    // If cached SDP service record is missing or expired after sleep/reconnect, force a fresh SDP query.
+    if (sppServiceRecord == nil) {
+        [device performSDPQuery:nil];
+        sppServiceRecord = [device getServiceRecordForUUID:sppServiceUUIDV1];
+        proto = SonyProtocolVersion::V1;
+        if (sppServiceRecord == nil) {
+            IOBluetoothSDPUUID *sppServiceUUIDV2 = [IOBluetoothSDPUUID uuidWithBytes:(void*)SERVICE_UUID_V2_IN_BYTES length: 16];
+            sppServiceRecord = [device getServiceRecordForUUID:sppServiceUUIDV2];
+            proto = SonyProtocolVersion::V2;
+        }
+    }
+
     if (sppServiceRecord == nil) {
         throw RecoverableException("Couldn't find the Sony service record on this device (neither protocol version) - is this a supported headset?", false);
     }
@@ -107,6 +119,10 @@ void MacOSBluetoothConnector::connect(const std::string& addrStr){
     // get rfcommChannelID from sppServiceRecord
     UInt8 rfcommChannelID = 0;
     IOReturn channelIdStatus = [sppServiceRecord getRFCOMMChannelID:&rfcommChannelID];
+    if (channelIdStatus != kIOReturnSuccess) {
+        [device performSDPQuery:nil];
+        channelIdStatus = [sppServiceRecord getRFCOMMChannelID:&rfcommChannelID];
+    }
     if (channelIdStatus != kIOReturnSuccess) {
         throw RecoverableException("Found the Sony service record, but it has no RFCOMM channel.", false);
     }
@@ -134,6 +150,7 @@ void MacOSBluetoothConnector::connect(const std::string& addrStr){
     {
         std::lock_guard<std::mutex> g(channelMtx);
         rfcommchannel = (void*)CFBridgingRetain(channel);
+        rfcommDelegate = (void*)CFBridgingRetain(asyncCommDelegate);
     }
     protocolVersion = proto;
     running = true;
@@ -162,10 +179,10 @@ void MacOSBluetoothConnector::enqueueReceivedData(const unsigned char* data, siz
 
 int MacOSBluetoothConnector::recv(char* buf, size_t length)
 {
-    // wait for newly received data, but time out so an unanswered inquiry (probing an unsupported
-    // feature) or a dropped link doesn't block the caller forever.
+    // wait for newly received data, with a 1000ms responsive timeout so dropped links are quickly detected
+    // and can be transparently recovered by higher layers without freezing the UI.
     std::unique_lock<std::mutex> g(receiveDataMutex);
-    bool gotData = receiveDataConditionVariable.wait_for(g, std::chrono::milliseconds(2500),
+    bool gotData = receiveDataConditionVariable.wait_for(g, std::chrono::milliseconds(1000),
         [this]{ return !receivedBytes.empty() || !running; });
     if (!running && receivedBytes.empty()) {
         throw RecoverableException("Bluetooth connection closed", false);
@@ -248,25 +265,39 @@ void MacOSBluetoothConnector::disconnect() noexcept
     receivedBytesTotal = 0;
 }
 void MacOSBluetoothConnector::closeConnection() {
-    // Only one close path owns the channel pointer. A remote-close callback clears it first.
+    // Only one close path owns the channel and delegate pointers. A remote-close callback clears them first.
     IOBluetoothRFCOMMChannel *chan = nil;
+    AsyncCommDelegate *del = nil;
     {
         std::lock_guard<std::mutex> g(channelMtx);
-        chan = (IOBluetoothRFCOMMChannel*)CFBridgingRelease(rfcommchannel);
-        rfcommchannel = nullptr;
+        if (rfcommchannel) {
+            chan = (IOBluetoothRFCOMMChannel*)CFBridgingRelease(rfcommchannel);
+            rfcommchannel = nullptr;
+        }
+        if (rfcommDelegate) {
+            del = (AsyncCommDelegate*)CFBridgingRelease(rfcommDelegate);
+            rfcommDelegate = nullptr;
+        }
     }
-    if (chan == nil) return;
-    [chan setDelegate: nil];
-    // close the channel
-    [chan closeChannel];
+    if (chan != nil) {
+        [chan setDelegate: nil];
+        // close the channel
+        [chan closeChannel];
+    }
 }
 
 void MacOSBluetoothConnector::handleChannelClosed() noexcept
 {
     {
         std::lock_guard<std::mutex> g(channelMtx);
-        if (rfcommchannel) CFRelease(rfcommchannel);
-        rfcommchannel = nullptr;
+        if (rfcommchannel) {
+            CFRelease(rfcommchannel);
+            rfcommchannel = nullptr;
+        }
+        if (rfcommDelegate) {
+            CFRelease(rfcommDelegate);
+            rfcommDelegate = nullptr;
+        }
     }
     // running=false must be stored under disconnectionMutex: connectToMac's untimed wait
     // would otherwise miss a notify racing its predicate check and never wake.

@@ -56,6 +56,9 @@ private:
     // channelMtx: readers take their own strong reference under the lock, so a remote close on the main
     // run loop can never free the channel under an in-flight send().
     void *rfcommchannel = nullptr;
+    // Owning (+1, CFBridgingRetain) reference to the AsyncCommDelegate. On macOS 10.6+, IOBluetoothRFCOMMChannel
+    // does NOT retain its delegate, so we must own its lifetime to prevent delegate starvation and crashes.
+    void *rfcommDelegate = nullptr;
     std::mutex channelMtx;
     std::thread uthread;
     //Total bytes across receivedBytes; guarded by receiveDataMutex.
