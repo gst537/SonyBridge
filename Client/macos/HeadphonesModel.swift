@@ -208,6 +208,13 @@ final class HeadphonesModel: ObservableObject {
         }
     }
 
+    private func formatErrorMessage(_ error: String) -> String {
+        if error.contains("RFCOMM") {
+            return "Control channel busy. Sony headphones only allow one companion app at a time. If your iPhone/phone is connected with the Sony app, please close the app on your phone (or turn off phone Bluetooth) and try again."
+        }
+        return error
+    }
+
     func connectSilently(fallbackToPicker: Bool = false) {
         connecting = true
         errorMessage = nil
@@ -222,7 +229,7 @@ final class HeadphonesModel: ObservableObject {
             } else if fallbackToPicker {
                 self.connect()
             } else if let error = error {
-                self.errorMessage = error
+                self.errorMessage = self.formatErrorMessage(error)
             }
         }
     }
@@ -241,7 +248,7 @@ final class HeadphonesModel: ObservableObject {
                     self.refreshStatus()
                     self.startDynamicPolling()
                 } else if let error = error {
-                    self.errorMessage = error
+                    self.errorMessage = self.formatErrorMessage(error)
                 }
             }
         }

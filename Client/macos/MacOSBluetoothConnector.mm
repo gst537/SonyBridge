@@ -14,8 +14,6 @@ MacOSBluetoothConnector::~MacOSBluetoothConnector()
 @interface AsyncCommDelegate : NSObject <IOBluetoothRFCOMMChannelDelegate> {
 @public
     MacOSBluetoothConnector* delegateCPP;
-    BOOL openFinished;
-    IOReturn openStatus;
 }
 @end
 
@@ -28,18 +26,17 @@ MacOSBluetoothConnector::~MacOSBluetoothConnector()
     delegateCPP->handleChannelClosed();
 }
 
-- (void)rfcommChannelOpenComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel status:(IOReturn)error {
-    openFinished = YES;
-    openStatus = error;
 #ifdef SHC_DEBUG_PROTOCOL
+- (void)rfcommChannelOpenComplete:(IOBluetoothRFCOMMChannel *)rfcommChannel status:(IOReturn)error {
     fprintf(stderr, "[connect] rfcommChannelOpenComplete status=0x%x\n", error);
-#endif
 }
+#endif
 
 -(void)rfcommChannelData:(IOBluetoothRFCOMMChannel *)rfcommChannel data:(void *)dataPointer length:(size_t)dataLength
 {
     delegateCPP->enqueueReceivedData((const unsigned char*)dataPointer, dataLength);
 }
+
 
 @end
 
@@ -130,17 +127,14 @@ void MacOSBluetoothConnector::connect(const std::string& addrStr){
         throw RecoverableException("Found the Sony service record, but it has no RFCOMM channel.", false);
     }
 
-    __block IOReturn asyncResult = kIOReturnError;
+    __block IOReturn openResult = kIOReturnError;
     __block IOBluetoothRFCOMMChannel *channel = nil;
     __block AsyncCommDelegate* asyncCommDelegate = nil;
 
     void (^openBlock)(void) = ^{
         asyncCommDelegate = [[AsyncCommDelegate alloc] init];
         asyncCommDelegate->delegateCPP = this;
-        asyncCommDelegate->openFinished = NO;
-        asyncCommDelegate->openStatus = kIOReturnError;
-        asyncResult = [device openRFCOMMChannelAsync:&channel withChannelID:rfcommChannelID delegate:asyncCommDelegate];
-        NSLog(@"[MacOSBluetoothConnector] openRFCOMMChannelAsync channelID=%d result=0x%x", (int)rfcommChannelID, asyncResult);
+        openResult = [device openRFCOMMChannelSync:&channel withChannelID:rfcommChannelID delegate:asyncCommDelegate];
     };
 
     if ([NSThread isMainThread]) {
@@ -149,18 +143,7 @@ void MacOSBluetoothConnector::connect(const std::string& addrStr){
         dispatch_sync(dispatch_get_main_queue(), openBlock);
     }
 
-    if (asyncResult != kIOReturnSuccess) {
-        throw RecoverableException("Could not initiate RFCOMM connection.", false);
-    }
-
-    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:6.0];
-    while (!asyncCommDelegate->openFinished && [deadline timeIntervalSinceNow] > 0) {
-        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-    }
-
-    if (!asyncCommDelegate->openFinished || asyncCommDelegate->openStatus != kIOReturnSuccess || channel == nil) {
-        NSLog(@"[MacOSBluetoothConnector] RFCOMM open failed: finished=%d status=0x%x channel=%@", 
-              asyncCommDelegate->openFinished, asyncCommDelegate->openStatus, channel);
+    if (openResult != kIOReturnSuccess || channel == nil) {
         throw RecoverableException("Could not open the RFCOMM channel.", false);
     }
 
