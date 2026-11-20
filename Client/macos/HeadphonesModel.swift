@@ -200,6 +200,13 @@ final class HeadphonesModel: ObservableObject {
         ) { [weak self] _ in
             self?.isWindowVisible = false
         }
+        NotificationCenter.default.addObserver(
+            forName: NSNotification.Name("XM6HubAppWillTerminate"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.disconnect()
+        }
 
         // Auto-connect quietly on launch without popping up modal picker
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
@@ -504,7 +511,7 @@ final class HeadphonesModel: ObservableObject {
         }
     }
 
-    func disconnect() {
+    @objc func disconnect() {
         stopWatchingConnection()
         stopDynamicPolling()
         eqDebounceTimer?.invalidate()

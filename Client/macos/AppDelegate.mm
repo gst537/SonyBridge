@@ -35,7 +35,7 @@
 }
 
 - (void)applicationWillTerminate:(NSNotification *)aNotification {
-    // Insert code here to tear down your application
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"XM6HubAppWillTerminate" object:nil];
 }
 
 @end
