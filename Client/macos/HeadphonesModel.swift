@@ -5,6 +5,7 @@
 
 import Foundation
 import Combine
+import AppKit
 
 private let keepSpeakToChatOffKey = "XM6Hub_KeepSpeakToChatOffOnConnect"
 private let listeningModeKey = "XM6Hub_ActiveListeningMode"
@@ -145,6 +146,21 @@ final class HeadphonesModel: ObservableObject {
     // confirmed, so the off-on-connect enforcement fires at most once per connection.
     private var s2cAutoDisablePending = false
 
+    // Window visibility tracking to conserve energy/battery and keep CPU wakeups at ~0%
+    var isWindowVisible: Bool = true {
+        didSet {
+            guard isWindowVisible != oldValue else { return }
+            if isWindowVisible {
+                if connected {
+                    refreshStatus()
+                    startDynamicPolling()
+                }
+            } else {
+                stopDynamicPolling()
+            }
+        }
+    }
+
     private init() {
         NotificationCenter.default.addObserver(
             forName: NSNotification.Name("XM6HubAutoConnectTriggered"),
@@ -153,6 +169,36 @@ final class HeadphonesModel: ObservableObject {
         ) { [weak self] _ in
             guard let self = self, !self.connected, !self.connecting else { return }
             self.connectSilently(fallbackToPicker: false)
+        }
+
+        // Window life-cycle observers for ultra-lightweight App Nap operation
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didMiniaturizeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.isWindowVisible = false
+        }
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didDeminiaturizeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.isWindowVisible = true
+        }
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.didBecomeKeyNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.isWindowVisible = true
+        }
+        NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.isWindowVisible = false
         }
 
         // Auto-connect quietly on launch without popping up modal picker
@@ -326,9 +372,10 @@ final class HeadphonesModel: ObservableObject {
     // Poll the button-changeable state so the app stays in sync when you use the headphone's own controls.
     private func startDynamicPolling() {
         stopDynamicPolling()
+        guard isWindowVisible else { return }
         var tick = 0
         dynamicTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-            guard let self = self, self.connected else { return }
+            guard let self = self, self.connected, self.isWindowVisible else { return }
             // Every 5th tick (10 s), also re-read which device has playback, so the menu-bar icon follows
             // changes made from the phone. Skipped while a multipoint write or refresh is in flight.
             tick += 1
@@ -469,7 +516,7 @@ final class HeadphonesModel: ObservableObject {
     // Poll so the UI reflects reality without fighting the mobile app for the exclusive channel.
     private func startWatchingConnection() {
         stopWatchingConnection()
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             if self.connected && !self.bridge.connected {
                 self.handleUnexpectedDisconnect()
@@ -583,17 +630,17 @@ final class HeadphonesModel: ObservableObject {
                 clearBass = 0
                 eqBands = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
             case .cinema:
-                clearBass = 4
-                eqBands = [10, 9, 8, 6, 6, 7, 8, 8, 7, 7]
+                clearBass = 7
+                eqBands = [11, 10, 8, 6, 6, 7, 8, 9, 8, 7]
             case .bgm:
-                clearBass = 0
-                eqBands = [6, 6, 7, 7, 6, 6, 5, 5, 4, 3]
+                clearBass = 2
+                eqBands = [7, 7, 6, 6, 5, 5, 4, 4, 3, 3]
             case .concert:
-                clearBass = 3
-                eqBands = [7, 7, 8, 6, 6, 6, 7, 8, 9, 8]
+                clearBass = 5
+                eqBands = [9, 8, 7, 6, 6, 7, 8, 9, 10, 9]
             case .voice:
-                clearBass = -2
-                eqBands = [3, 4, 5, 6, 8, 9, 9, 8, 6, 5]
+                clearBass = -4
+                eqBands = [2, 3, 4, 5, 8, 9, 9, 7, 5, 4]
             }
             EQPresetManager.shared.activeProfileName = mode.rawValue
             applyCustomEq()
@@ -603,17 +650,17 @@ final class HeadphonesModel: ObservableObject {
                 clearBass = 0
                 eqBands = [0, 0, 0, 0, 0]
             case .cinema:
-                clearBass = 5
-                eqBands = [0, 1, 2, 3, 2]
+                clearBass = 7
+                eqBands = [2, 0, 3, 4, 3]
             case .bgm:
-                clearBass = 0
-                eqBands = [1, 0, -1, -2, -3]
-            case .concert:
                 clearBass = 2
-                eqBands = [1, 0, 2, 3, 2]
+                eqBands = [1, 0, -2, -3, -4]
+            case .concert:
+                clearBass = 5
+                eqBands = [1, 2, 4, 5, 5]
             case .voice:
-                clearBass = -3
-                eqBands = [-1, 3, 3, 1, 0]
+                clearBass = -4
+                eqBands = [-2, 5, 6, 3, 0]
             }
             applyCustomEq()
         }

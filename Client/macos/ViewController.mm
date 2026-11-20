@@ -8,7 +8,7 @@
 #import "ViewController.h"
 #import "SonyHeadphonesClient-Swift.h"
 
-@interface ViewController ()
+@interface ViewController () <NSWindowDelegate>
 @property (nonatomic, assign) BOOL windowConfigured;
 @end
 
@@ -46,6 +46,7 @@
     window.styleMask |= NSWindowStyleMaskResizable | NSWindowStyleMaskFullSizeContentView;
     window.titlebarAppearsTransparent = YES;
     window.titleVisibility = NSWindowTitleHidden;
+    window.delegate = self;
 
     if (!self.windowConfigured) {
         self.windowConfigured = YES;
@@ -57,6 +58,11 @@
         }
         window.frameAutosaveName = @"SonyBridgeMain";
     }
+}
+
+- (BOOL)windowShouldClose:(NSWindow *)sender {
+    [sender orderOut:nil];
+    return NO;
 }
 
 // Legacy storyboard action connections resolve to these no-op stubs (their controls are removed above).

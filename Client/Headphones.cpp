@@ -393,13 +393,29 @@ void Headphones::setEqualizerPreset(EQ_PRESET preset)
 	auto isV1 = this->_conn.getProtocolVersion() == SonyProtocolVersion::V1;
 	auto rawPreset = (unsigned char)preset;
 	if (isV1 && preset == EQ_PRESET::MANUAL) rawPreset = V1Command::MANUAL_EQ;
-	// SET preset: v1 58 01 <preset> 00; v2 58 00 <preset> 00; ten-band v2 58 04 <preset> 00.
-	this->_conn.sendCommand({
-		(char)(isV1 ? V1Command::EQ_SET : V2Command::EQ_SET),
-		(char)(isV1 ? 0x01 : this->_isWh1000Xm6() ? V2Command::EQ_TEN_BAND : 0x00),
-		(char)rawPreset,
-		0x00
-	});
+	
+	if (!isV1 && this->_isWh1000Xm6())
+	{
+		// Send both standard v2 0x00 and XM6 0x04 for universal hardware compatibility
+		try {
+			this->_conn.sendCommand({ (char)V2Command::EQ_SET, 0x00, (char)rawPreset, 0x00 });
+		} catch (...) {}
+		this->_conn.sendCommand({
+			(char)V2Command::EQ_SET,
+			(char)V2Command::EQ_TEN_BAND,
+			(char)rawPreset,
+			0x00
+		});
+	}
+	else
+	{
+		this->_conn.sendCommand({
+			(char)(isV1 ? V1Command::EQ_SET : V2Command::EQ_SET),
+			(char)(isV1 ? 0x01 : 0x00),
+			(char)rawPreset,
+			0x00
+		});
+	}
 	{
 		std::lock_guard guard(this->_propertyMtx);
 		this->_eqPreset = preset;
@@ -422,45 +438,82 @@ void Headphones::setEqualizerPreset(EQ_PRESET preset)
 void Headphones::setEqualizerCustom(int clearBass, const std::vector<int>& bands)
 {
 	auto isV1 = this->_conn.getProtocolVersion() == SonyProtocolVersion::V1;
-	if (!isV1 && this->_isWh1000Xm6())
-	{
-		// SET 58 04 a0 <count> <b1..bN>, raw 0..12, no clear-bass slot.
-		std::vector<int> raw(bands.begin(), bands.end());
-		for (auto& band : raw) band = std::clamp(band, 0, 12);
-		Buffer cmd = { (char)V2Command::EQ_SET, (char)V2Command::EQ_TEN_BAND,
-			(char)static_cast<unsigned char>(EQ_PRESET::MANUAL), (char)raw.size() };
-		for (int band : raw) cmd.push_back((char)band);
-		this->_conn.sendCommand(cmd);
-
-		std::lock_guard guard(this->_propertyMtx);
-		this->_eqPreset = EQ_PRESET::MANUAL;
-		this->_eqClearBass = clearBass;
-		this->_eqBands = raw;
-		this->_hasEqualizer = true;
-		return;
-	}
-	// v1 selects custom EQ with 0xff/subtype 01; v2 uses 0xa0/subtype 00.
 	auto clamp = [](int v) { return (char)(unsigned char)(std::max(-10, std::min(10, v)) + 10); };
+
+	int effectiveClearBass = clearBass;
+	std::vector<int> mapped5Bands(5, 0);
+
+	if (bands.size() == 10)
+	{
+		// Center is 6. Convert to offset -6..+6 scaled to -10..+10
+		auto scale12to20 = [](int v) {
+			int delta = std::clamp(v, 0, 12) - 6;
+			return std::clamp((int)std::round(delta * 10.0 / 6.0), -10, 10);
+		};
+		// Sub-bass from 31Hz & 63Hz folds into Clear Bass if clearBass is 0
+		if (effectiveClearBass == 0) {
+			int subBass = (scale12to20(bands[0]) + scale12to20(bands[1])) / 2;
+			effectiveClearBass = std::clamp(subBass, -10, 10);
+		}
+		mapped5Bands[0] = scale12to20(bands[3]); // 250Hz / 400Hz band
+		mapped5Bands[1] = scale12to20(bands[5]); // 1kHz band
+		mapped5Bands[2] = scale12to20(bands[6]); // 2kHz / 2.5kHz band
+		mapped5Bands[3] = scale12to20(bands[8]); // 8kHz / 6.3kHz band
+		mapped5Bands[4] = scale12to20(bands[9]); // 16kHz band
+	}
+	else
+	{
+		for (size_t i = 0; i < 5; ++i)
+		{
+			mapped5Bands[i] = i < bands.size() ? std::clamp(bands[i], -10, 10) : 0;
+		}
+	}
+
+	// Always send the proven Sony V2 (or V1) 5-band + Clear Bass command
 	Buffer cmd = {
 		(char)(isV1 ? V1Command::EQ_SET : V2Command::EQ_SET),
 		(char)(isV1 ? 0x01 : 0x00),
 		(char)(isV1 ? V1Command::MANUAL_EQ : static_cast<unsigned char>(EQ_PRESET::MANUAL)),
 		0x06,
-		clamp(clearBass)
+		clamp(effectiveClearBass)
 	};
-	for (int i = 0; i < 5; i++)
+	for (int b : mapped5Bands)
 	{
-		cmd.push_back(clamp(i < (int)bands.size() ? bands[i] : 0));
+		cmd.push_back(clamp(b));
 	}
-	this->_conn.sendCommand(cmd);
+	try {
+		this->_conn.sendCommand(cmd);
+	} catch (...) {}
+
+	// If XM6 and 10 bands were passed, send the 10-band 0x04 format as the final payload
+	if (!isV1 && this->_isWh1000Xm6())
+	{
+		std::vector<int> raw;
+		if (bands.size() == 10) {
+			raw = bands;
+		} else {
+			// Expand 5 bands to 10
+			raw = { 6, 6, 6 + mapped5Bands[0]/2, 6 + mapped5Bands[0], 6, 6 + mapped5Bands[1], 6 + mapped5Bands[2], 6 + mapped5Bands[3]/2, 6 + mapped5Bands[3], 6 + mapped5Bands[4] };
+		}
+		for (auto& band : raw) band = std::clamp(band, 0, 12);
+		Buffer cmd10 = { (char)V2Command::EQ_SET, (char)V2Command::EQ_TEN_BAND,
+			(char)static_cast<unsigned char>(EQ_PRESET::MANUAL), (char)raw.size() };
+		for (int band : raw) cmd10.push_back((char)band);
+		this->_conn.sendCommand(cmd10);
+
+		std::lock_guard guard(this->_propertyMtx);
+		this->_eqPreset = EQ_PRESET::MANUAL;
+		this->_eqClearBass = effectiveClearBass;
+		this->_eqBands = raw;
+		this->_hasEqualizer = true;
+		return;
+	}
 
 	std::lock_guard guard(this->_propertyMtx);
 	this->_eqPreset = EQ_PRESET::MANUAL;
-	this->_eqClearBass = std::clamp(clearBass, -10, 10);
-	for (int i = 0; i < 5; i++)
-	{
-		this->_eqBands[i] = std::clamp(i < (int)bands.size() ? bands[i] : 0, -10, 10);
-	}
+	this->_eqClearBass = std::clamp(effectiveClearBass, -10, 10);
+	this->_eqBands = mapped5Bands;
+	this->_hasEqualizer = true;
 }
 
 int Headphones::getClearBass()
