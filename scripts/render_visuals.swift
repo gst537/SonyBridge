@@ -383,7 +383,7 @@ struct MainAppConsoleVisual: View {
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(theme.primary)
                             Spacer()
-                            Text("Spatial Audio")
+                            Text("Hardware DSP")
                                 .font(.system(size: 9, weight: .medium))
                                 .foregroundColor(theme.secondary)
                                 .padding(.horizontal, 5)
@@ -392,9 +392,9 @@ struct MainAppConsoleVisual: View {
                         }
 
                         VStack(spacing: 5) {
-                            modeRow("Cinema", sub: "Immersive soundstage & enhanced sub-bass", selected: true)
-                            modeRow("Concert Hall", sub: "Wide acoustic reverberation & vocal lift", selected: false)
-                            modeRow("BGM Focus", sub: "Mellow treble tailored for long work sessions", selected: false)
+                            modeRow("Standard", sub: "Direct playback with 10-band EQ", selected: true)
+                            modeRow("Background Music", sub: "My Room, Living Room & Cafe acoustics", selected: false)
+                            modeRow("Cinema", sub: "360 Spatial Sound Upmix for video", selected: false)
                         }
                     }
                     .padding(14)
@@ -421,7 +421,7 @@ struct MainAppConsoleVisual: View {
                                     .foregroundColor(theme.secondary)
                             }
                             Spacer()
-                            Text("Studio Master")
+                            Text("Custom")
                                 .font(.system(size: 10.5, weight: .medium))
                                 .foregroundColor(theme.accentText)
                                 .padding(.horizontal, 8)
@@ -657,7 +657,7 @@ struct QuickControlsPopoverVisual: View {
                     .font(.system(size: 11))
                     .foregroundColor(theme.secondary)
                 Spacer()
-                Text("Cinema (Studio Master)")
+                Text("Cinema")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(theme.primary)
             }
@@ -677,7 +677,7 @@ struct QuickControlsPopoverVisual: View {
 
             // Footer
             HStack {
-                Text("Open Console")
+                Text("Open Sony Hub")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(theme.accent)
                 Spacer()
@@ -866,7 +866,7 @@ struct EqualizerFeatureVisual: View {
                             .foregroundColor(theme.secondary)
                     }
                     Spacer()
-                    Text("Studio Mastering")
+                    Text("Custom")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(theme.accentText)
                         .padding(.horizontal, 8)
@@ -927,9 +927,9 @@ struct ThemesShowcaseVisual: View {
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
             themeCard(
-                name: "Studio Graphite",
+                name: "Midnight Blue",
                 badge: "DEFAULT",
-                sub: "Anodized space gray aluminum with warm studio amber telemetry",
+                sub: "Matte obsidian surfaces with crisp sky-blue hardware telemetry",
                 theme: .studioGraphite,
                 eqBands: [8, 9, 7, 6, 6, 7, 8, 8, 9, 8]
             )
