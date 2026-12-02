@@ -57,7 +57,22 @@ static NSString *SHCNormalizedAddress(NSString *address) {
         _bt = std::make_unique<BluetoothWrapper>(std::make_unique<MacOSBluetoothConnector>());
         _initialized = false;
         _cmdQueue = dispatch_queue_create("com.sonybridge.commands", DISPATCH_QUEUE_SERIAL);
-        _connectNotification = [IOBluetoothDevice registerForConnectNotifications:self selector:@selector(onBluetoothDeviceConnected:device:)];
+        // Register IOBluetooth connect notifications on a dedicated runloop thread so
+        // IOBluetoothCoreBluetoothCoordinator's TCC / XPC handshake can never stall the main thread.
+        __weak HeadphonesBridge *weakSelf = self;
+        [NSThread detachNewThreadWithBlock:^{
+            @autoreleasepool {
+                HeadphonesBridge *strongSelf = weakSelf;
+                if (!strongSelf) return;
+                NSPort *keepAlive = [NSPort port];
+                NSRunLoop *rl = [NSRunLoop currentRunLoop];
+                [rl addPort:keepAlive forMode:NSDefaultRunLoopMode];
+                strongSelf->_connectNotification = [IOBluetoothDevice registerForConnectNotifications:strongSelf selector:@selector(onBluetoothDeviceConnected:device:)];
+                while (weakSelf != nil) {
+                    [rl runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:5.0]];
+                }
+            }
+        }];
     }
     return self;
 }
@@ -231,25 +246,61 @@ static BOOL SHCLooksLikeSonyHeadset(NSString *name) {
     return NO;
 }
 
+// Prefer an already system-connected Sony headset, falling back to any paired Sony headset
+// (BLE/audio-only models such as ULT WEAR can report isConnected == NO).
+static IOBluetoothDevice * _Nullable SHCFindPreferredSonyDevice(void) {
+    NSArray *pairedList = [IOBluetoothDevice pairedDevices];
+    for (IOBluetoothDevice *paired in pairedList) {
+        if ([paired isConnected] && SHCLooksLikeSonyHeadset([paired name])) {
+            return paired;
+        }
+    }
+    for (IOBluetoothDevice *paired in pairedList) {
+        if (SHCLooksLikeSonyHeadset([paired name])) {
+            return paired;
+        }
+    }
+    return nil;
+}
+
+- (void)completeConnectToAddress:(NSString *)address
+                        bestName:(NSString *)bestName
+                         timeout:(int)timeoutSeconds
+                      completion:(void (^)(BOOL, NSString * _Nullable))completion {
+    try {
+        _bt->connect([address UTF8String]);
+    } catch (RecoverableException &exc) {
+        completion(NO, @(exc.what()));
+        return;
+    }
+
+    int ticks = timeoutSeconds * 10;
+    while (!_bt->isConnected() && ticks >= 0) {
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+        ticks--;
+    }
+
+    if (!_bt->isConnected()) {
+        _bt->disconnect();
+        completion(NO, @"Connection timed out.");
+        return;
+    }
+
+    _deviceName = bestName;
+    _deviceMac = address;
+    _hp = std::make_shared<Headphones>(*_bt);
+    // Lets requestBattery() probe the per-earbud layout first on TWS models (WF-*/LinkBuds).
+    _hp->setDeviceName(_deviceName ? [_deviceName UTF8String] : "");
+    // A link the headset dropped on its own never went through -disconnect, so reset here: every new
+    // Headphones needs the init handshake (its reply also gates the multipoint reads).
+    _initialized = false;
+    completion(YES, nil);
+}
+
 - (void)scanAndConnectWithCompletion:(void (^)(BOOL, NSString * _Nullable))completion {
     // Prefer the already system-connected Sony headset (Sony-app "My Device" behaviour) and skip the
     // native picker, which shows a confusing empty list when nothing is connected.
-    IOBluetoothDevice *device = nil;
-    for (IOBluetoothDevice *paired in [IOBluetoothDevice pairedDevices]) {
-        if ([paired isConnected] && SHCLooksLikeSonyHeadset([paired name])) {
-            device = paired;
-            break;
-        }
-    }
-    // BLE/audio-only headsets (e.g. ULT WEAR) report isConnected == NO; fall back to any paired Sony headset.
-    if (!device) {
-        for (IOBluetoothDevice *paired in [IOBluetoothDevice pairedDevices]) {
-            if (SHCLooksLikeSonyHeadset([paired name])) {
-                device = paired;
-                break;
-            }
-        }
-    }
+    IOBluetoothDevice *device = SHCFindPreferredSonyDevice();
 
     if (!device) {
         // Fall back to the native picker if we can't auto-identify a connected Sony device.
@@ -274,37 +325,8 @@ static BOOL SHCLooksLikeSonyHeadset(NSString *name) {
         return;
     }
 
-    try {
-        _bt->connect([address UTF8String]);
-    } catch (RecoverableException &exc) {
-        completion(NO, @(exc.what()));
-        return;
-    }
-
-    // A real RFCOMM open (SDP + link setup, sometimes with encryption renegotiation) can take a few
-    // seconds; pump the run loop until it lands or we give up.
-    int timeout = 80;
-    while (!_bt->isConnected() && timeout >= 0) {
-        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
-        timeout--;
-    }
-
-    if (!_bt->isConnected()) {
-        _bt->disconnect();
-        completion(NO, @"Connection timed out.");
-        return;
-    }
-
     NSString *bestName = [device name] ?: [device nameOrAddress];
-    _deviceName = bestName;
-    _deviceMac = [device addressString];
-    _hp = std::make_shared<Headphones>(*_bt);
-    // Lets requestBattery() probe the per-earbud layout first on TWS models (WF-*/LinkBuds).
-    _hp->setDeviceName(_deviceName ? [_deviceName UTF8String] : "");
-    // A link the headset dropped on its own never went through -disconnect, so reset here: every new
-    // Headphones needs the init handshake (its reply also gates the multipoint reads).
-    _initialized = false;
-    completion(YES, nil);
+    [self completeConnectToAddress:address bestName:bestName timeout:8 completion:completion];
 }
 
 - (BOOL)isSystemBluetoothConnected {
@@ -317,58 +339,31 @@ static BOOL SHCLooksLikeSonyHeadset(NSString *name) {
 }
 
 - (void)connectSilentlyWithCompletion:(void (^)(BOOL, NSString * _Nullable))completion {
-    IOBluetoothDevice *device = nil;
-    for (IOBluetoothDevice *paired in [IOBluetoothDevice pairedDevices]) {
-        if ([paired isConnected] && SHCLooksLikeSonyHeadset([paired name])) {
-            device = paired;
-            break;
-        }
-    }
-    if (!device) {
-        for (IOBluetoothDevice *paired in [IOBluetoothDevice pairedDevices]) {
-            if (SHCLooksLikeSonyHeadset([paired name])) {
-                device = paired;
-                break;
+    // Query pairedDevices off the main thread so IOBluetoothCoreBluetoothCoordinator initialization
+    // cannot stall the UI thread during launch.
+    __weak HeadphonesBridge *weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        IOBluetoothDevice *device = SHCFindPreferredSonyDevice();
+        NSString *address = [device addressString];
+        NSString *bestName = device ? ([device name] ?: [device nameOrAddress]) : nil;
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            HeadphonesBridge *strongSelf = weakSelf;
+            if (!strongSelf) {
+                completion(NO, nil);
+                return;
             }
-        }
-    }
-    if (!device) {
-        completion(NO, @"No paired Sony headset found.");
-        return;
-    }
-
-    NSString *address = [device addressString];
-    if (!address) {
-        completion(NO, @"The selected device has no Bluetooth address.");
-        return;
-    }
-
-    try {
-        _bt->connect([address UTF8String]);
-    } catch (RecoverableException &exc) {
-        completion(NO, @(exc.what()));
-        return;
-    }
-
-    int timeout = 50; // 5 seconds
-    while (!_bt->isConnected() && timeout >= 0) {
-        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
-        timeout--;
-    }
-
-    if (!_bt->isConnected()) {
-        _bt->disconnect();
-        completion(NO, @"Connection timed out.");
-        return;
-    }
-
-    NSString *bestName = [device name] ?: [device nameOrAddress];
-    _deviceName = bestName;
-    _deviceMac = [device addressString];
-    _hp = std::make_shared<Headphones>(*_bt);
-    _hp->setDeviceName(_deviceName ? [_deviceName UTF8String] : "");
-    _initialized = false;
-    completion(YES, nil);
+            if (!device) {
+                completion(NO, @"No paired Sony headset found.");
+                return;
+            }
+            if (!address) {
+                completion(NO, @"The selected device has no Bluetooth address.");
+                return;
+            }
+            [strongSelf completeConnectToAddress:address bestName:bestName timeout:5 completion:completion];
+        });
+    });
 }
 
 - (void)disconnect {

@@ -30,6 +30,11 @@ struct QuickControlsView: View {
         .padding(14)
         .frame(width: 320)
         .background(palette.background)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(palette.cardStroke.opacity(0.9), lineWidth: 1)
+        )
         .environment(\.appTheme, theme)
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: model.mode)
     }

@@ -75,16 +75,48 @@ final class GlobalHotkeyManager {
     }
 }
 
+// Borderless floating panel that stays usable above macOS Full Screen Spaces without triggering a Space switch.
+private final class QuickControlsPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    init(contentViewController: NSViewController) {
+        super.init(
+            contentRect: NSRect(x: 0, y: 0, width: 320, height: 320),
+            styleMask: [.nonactivatingPanel, .borderless],
+            backing: .buffered,
+            defer: false
+        )
+        self.contentViewController = contentViewController
+        isFloatingPanel = true
+        level = .popUpMenu
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
+        hidesOnDeactivate = false
+        becomesKeyOnlyIfNeeded = false
+        backgroundColor = .clear
+        isOpaque = false
+        hasShadow = true
+        isMovable = false
+        isReleasedWhenClosed = false
+    }
+}
+
 // Installed once from AppDelegate; reads and drives the same HeadphonesModel as the window. The icon shows the
 // playback device next to the headphones (phone, computer, or its multipoint slot number), and the headphones
 // fill in while playback is fixed to this Mac.
-@objc final class MenuBarController: NSObject, NSMenuDelegate {
+@objc final class MenuBarController: NSObject, NSMenuDelegate, NSWindowDelegate {
     private static var instance: MenuBarController?
 
     private let model = HeadphonesModel.shared
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
-    private let popover = NSPopover()
+    private let panel: QuickControlsPanel
+    private let hostingController: NSHostingController<QuickControlsView>
+    private var globalClickMonitor: Any?
+    private var localEventMonitor: Any?
+    private var spaceObserver: NSObjectProtocol?
+    private var lastAnchorRect: NSRect = .zero
+    private var lastScreenFrame: NSRect = .zero
     private var cancellables = Set<AnyCancellable>()
 
     @objc static func install() {
@@ -97,17 +129,21 @@ final class GlobalHotkeyManager {
     }
 
     private override init() {
+        let hosting = NSHostingController(rootView: QuickControlsView(
+            openWindow: {
+                MenuBarController.instance?.closePanel()
+                Self.openMainWindow()
+            },
+            quit: { NSApp.terminate(nil) }
+        ))
+        if #available(macOS 13.0, *) { hosting.sizingOptions = .preferredContentSize }
+        self.hostingController = hosting
+        self.panel = QuickControlsPanel(contentViewController: hosting)
+
         super.init()
         menu.delegate = self
         menu.autoenablesItems = false
-
-        let panel = NSHostingController(rootView: QuickControlsView(
-            openWindow: { [weak self] in self?.popover.performClose(nil); Self.openMainWindow() },
-            quit: { NSApp.terminate(nil) }
-        ))
-        if #available(macOS 13.0, *) { panel.sizingOptions = .preferredContentSize }
-        popover.contentViewController = panel
-        popover.behavior = .transient
+        panel.delegate = self
 
         statusItem.button?.target = self
         statusItem.button?.action = #selector(statusItemClicked(_:))
@@ -115,15 +151,19 @@ final class GlobalHotkeyManager {
         updateIcon()
         // objectWillChange fires before the new values land, so read them on the next main-loop turn.
         model.objectWillChange
-            .sink { [weak self] _ in DispatchQueue.main.async { self?.updateIcon() } }
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.updateIconAndResizeIfVisible() } }
             .store(in: &cancellables)
+    }
+
+    deinit {
+        removeMonitors()
     }
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
         let event = NSApp.currentEvent
         if event?.modifierFlags.contains(.option) == true && model.connected {
-            popover.performClose(nil)
-            // Option + Click instantly cycles ANC mode without opening popover
+            closePanel()
+            // Option + Click instantly cycles ANC mode without opening the panel
             let nextMode: SHCAmbientMode
             switch model.mode {
             case .noiseCanceling: nextMode = .ambientSound
@@ -135,20 +175,152 @@ final class GlobalHotkeyManager {
             return
         }
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
-            popover.performClose(nil)
+            closePanel()
             // A status item with a menu attached never sends its action, so attach it for this click only.
             statusItem.menu = menu
             sender.performClick(nil)
             statusItem.menu = nil
-        } else if popover.isShown {
-            popover.performClose(nil)
+        } else if panel.isVisible {
+            closePanel()
         } else {
-            refreshMultipointIfIdle()
-            if let panel = popover.contentViewController, #unavailable(macOS 13.0) {
-                popover.contentSize = panel.view.fittingSize
+            openPanel(from: sender)
+        }
+    }
+
+    private func openPanel(from sender: NSStatusBarButton) {
+        refreshMultipointIfIdle()
+
+        hostingController.view.layoutSubtreeIfNeeded()
+        let contentSize = hostingController.view.fittingSize
+        let buttonWindowRect = sender.convert(sender.bounds, to: nil)
+        let screenRect = sender.window?.convertToScreen(buttonWindowRect) ?? .zero
+        let targetScreen = sender.window?.screen
+            ?? NSScreen.screens.first(where: { $0.frame.contains(screenRect.origin) })
+            ?? NSScreen.main
+
+        lastAnchorRect = screenRect
+        if let frame = targetScreen?.frame {
+            lastScreenFrame = frame
+        }
+
+        positionPanel(contentSize: contentSize, anchorRect: screenRect, screenFrame: targetScreen?.frame)
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        installMonitors()
+    }
+
+    private func closePanel() {
+        removeMonitors()
+        if panel.isVisible {
+            panel.orderOut(nil)
+        }
+    }
+
+    private func positionPanel(contentSize: NSSize, anchorRect: NSRect, screenFrame: NSRect?) {
+        let width = max(contentSize.width, 320)
+        let height = max(contentSize.height, 120)
+
+        var x = anchorRect.midX - width / 2
+        var y = anchorRect.minY - height - 6
+
+        if let screen = screenFrame {
+            x = min(max(x, screen.minX + 8), screen.maxX - width - 8)
+            // Keep just below the visible/auto-revealed menu bar while never slipping above the screen edge.
+            let maxTopY = screen.maxY - 28
+            if y + height > maxTopY {
+                y = maxTopY - height
             }
-            popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+            y = max(y, screen.minY + 8)
+        }
+
+        panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
+    }
+
+    private func updateIconAndResizeIfVisible() {
+        updateIcon()
+        guard panel.isVisible else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.panel.isVisible else { return }
+            self.hostingController.view.layoutSubtreeIfNeeded()
+            let newSize = self.hostingController.view.fittingSize
+            let topEdge = self.panel.frame.maxY
+            let x = self.panel.frame.origin.x
+            let width = max(newSize.width, 320)
+            let height = max(newSize.height, 120)
+            let screenMinY = self.panel.screen?.frame.minY ?? self.lastScreenFrame.minY
+            let y = max(topEdge - height, screenMinY + 8)
+            self.panel.setFrame(NSRect(x: x, y: y, width: width, height: height), display: true)
+        }
+    }
+
+    private func installMonitors() {
+        removeMonitors()
+
+        globalClickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] _ in
+            guard let self = self, self.panel.isVisible else { return }
+            // Keep open when a native popup menu (NSMenu/Picker) is tracking clicks inside the panel.
+            if self.hasActivePopupMenuWindow() { return }
+            self.closePanel()
+        }
+
+        localEventMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .keyDown]
+        ) { [weak self] event in
+            guard let self = self, self.panel.isVisible else { return event }
+            if event.type == .keyDown && event.keyCode == 53 { // Escape
+                self.closePanel()
+                return nil
+            }
+            if event.type == .leftMouseDown || event.type == .rightMouseDown {
+                let targetWindow = event.window
+                let isInPanel = targetWindow === self.panel
+                let isInStatusButton = targetWindow === self.statusItem.button?.window
+                let isInOwnedMenu = targetWindow?.className.contains("NSMenu") == true
+                    || targetWindow?.level.rawValue ?? 0 >= NSWindow.Level.popUpMenu.rawValue
+                if !isInPanel && !isInStatusButton && !isInOwnedMenu {
+                    self.closePanel()
+                }
+            }
+            return event
+        }
+
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.closePanel()
+        }
+    }
+
+    private func hasActivePopupMenuWindow() -> Bool {
+        NSApp.windows.contains { win in
+            win !== panel && win.isVisible && win.level.rawValue >= NSWindow.Level.popUpMenu.rawValue
+        }
+    }
+
+    private func removeMonitors() {
+        if let m = globalClickMonitor {
+            NSEvent.removeMonitor(m)
+            globalClickMonitor = nil
+        }
+        if let m = localEventMonitor {
+            NSEvent.removeMonitor(m)
+            localEventMonitor = nil
+        }
+        if let obs = spaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(obs)
+            spaceObserver = nil
+        }
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        guard panel.isVisible, !lastAnchorRect.isEmpty else { return }
+        let frame = panel.frame
+        if abs(frame.maxY - (lastAnchorRect.minY - 6)) > 200 {
+            positionPanel(contentSize: frame.size, anchorRect: lastAnchorRect, screenFrame: lastScreenFrame.isEmpty ? nil : lastScreenFrame)
         }
     }
 
