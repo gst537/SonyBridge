@@ -164,6 +164,13 @@ static NSString *SHCNormalizedAddress(NSString *address) {
     return _hp && _hp->hasDsee();
 }
 
+- (BOOL)hasBgm { return _hp && _hp->hasBgm(); }
+- (BOOL)bgmEnabled { return _hp && _hp->getBgmEnabled(); }
+- (NSInteger)bgmRoomSize { return _hp ? _hp->getBgmRoomSize() : 1; }
+- (BOOL)hasCinema { return _hp && _hp->hasCinema(); }
+- (BOOL)cinemaEnabled { return _hp && _hp->getCinemaEnabled(); }
+- (BOOL)supportsListeningMode { return self.hasBgm || self.hasCinema; }
+
 - (NSInteger)equalizerBandCount {
     return _hp ? _hp->getEqualizerBandCount() : 5;
 }
@@ -507,6 +514,10 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
         _initialized = false;
         _hp->initDevice();
         _initialized = true;
+        // Re-confirm device capabilities on the fresh Headphones instance so setters after sleep/drop work.
+        try { _hp->requestEqualizer(); } catch (...) {}
+        try { _hp->requestDsee(); } catch (...) {}
+        try { _hp->probeCapabilities(); } catch (...) {}
         action(_hp.get());
         return YES;
     } catch (...) {
@@ -615,6 +626,46 @@ static NSString *_Nullable SHCSourceSwitchError(int result) {
             }
         } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
+    });
+}
+
+- (void)setListeningModeBgm:(BOOL)bgmEnabled
+                     cinema:(BOOL)cinemaEnabled
+                   roomSize:(NSInteger)roomSize
+                 completion:(void (^)(BOOL, NSString * _Nullable))completion {
+    if (!_hp || !self.connected) {
+        completion(NO, @"Not connected.");
+        return;
+    }
+    dispatch_async(_cmdQueue, ^{
+        NSString *error = nil; BOOL ok = YES;
+        auto sendMode = ^(Headphones *hp) {
+            if (!hp->hasBgm() && !hp->hasCinema()) {
+                hp->requestListeningMode();
+            }
+            hp->setListeningMode(bgmEnabled, cinemaEnabled, (int)roomSize);
+        };
+        try {
+            sendMode(self->_hp.get());
+        } catch (RecoverableException &exc) {
+            if (![self reconnectAndRetryLocked:sendMode]) {
+                ok = NO;
+                error = @(exc.what());
+            }
+        } catch (std::exception &exc) { ok = NO; error = @(exc.what()); }
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(ok, error); });
+    });
+}
+
+- (void)refreshListeningModeWithCompletion:(void (^)(void))completion {
+    if (!_hp || !self.connected || _bt->getProtocolVersion() != SonyProtocolVersion::V2 || !_initialized.load()) {
+        completion();
+        return;
+    }
+    auto hp = _hp;
+    dispatch_async(_cmdQueue, ^{
+        try { hp->requestListeningMode(); } catch (std::exception &exc) {}
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(); });
     });
 }
 

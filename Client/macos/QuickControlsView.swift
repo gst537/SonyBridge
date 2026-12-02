@@ -85,15 +85,21 @@ struct QuickControlsView: View {
             }
         }
 
-        if model.supportsEqualizer || model.supportsVpt || model.hasPlaybackPinState {
+        if model.supportsListeningMode || model.supportsEqualizer || model.hasPlaybackPinState {
             VStack(alignment: .leading, spacing: 12) {
-                listeningModeRow
+                if model.supportsListeningMode {
+                    listeningModeRow
+                }
                 if model.supportsEqualizer {
-                    Divider().background(palette.cardStroke)
+                    if model.supportsListeningMode {
+                        Divider().background(palette.cardStroke)
+                    }
                     equalizerRow
                 }
                 if model.hasPlaybackPinState {
-                    Divider().background(palette.cardStroke)
+                    if model.supportsListeningMode || model.supportsEqualizer {
+                        Divider().background(palette.cardStroke)
+                    }
                     playbackRow
                 }
             }
@@ -104,40 +110,69 @@ struct QuickControlsView: View {
     }
 
     private var listeningModeRow: some View {
-        HStack {
-            Image(systemName: model.listeningMode.icon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(palette.accent)
-                .frame(width: 18)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Listening Mode")
-                    .font(.system(size: 11))
-                    .foregroundColor(palette.secondary)
-                Text(model.listeningMode.rawValue)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(palette.primary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: model.listeningMode.icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(palette.accent)
+                    .frame(width: 18)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Listening Mode")
+                        .font(.system(size: 11))
+                        .foregroundColor(palette.secondary)
+                    Text(model.listeningMode.rawValue)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(palette.primary)
+                }
+                Spacer()
+                Picker("Listening Mode", selection: Binding(
+                    get: { model.listeningMode },
+                    set: { model.setListeningMode($0) }
+                )) {
+                    ForEach(model.availableListeningModes) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .pickerStyle(MenuPickerStyle())
+                .labelsHidden()
+                .frame(width: 140)
+                .accentColor(palette.accent)
             }
-            Spacer()
-            Picker("Listening Mode", selection: Binding(
-                get: { model.listeningMode },
-                set: { model.setListeningMode($0) }
-            )) {
-                ForEach(ListeningMode.allCases) { mode in
-                    Text(mode.rawValue).tag(mode)
+            if model.listeningMode == .bgm && model.hasBgm {
+                HStack {
+                    Text("Room")
+                        .font(.system(size: 11))
+                        .foregroundColor(palette.secondary)
+                    Spacer()
+                    Picker("Room", selection: Binding(
+                        get: { model.bgmRoomSize },
+                        set: { model.setBgmRoomSize($0) }
+                    )) {
+                        ForEach(BGMRoomSize.allCases) { room in
+                            Text(room.label).tag(room)
+                        }
+                    }
+                    .pickerStyle(MenuPickerStyle())
+                    .labelsHidden()
+                    .frame(width: 140)
+                    .accentColor(palette.accent)
                 }
             }
-            .pickerStyle(MenuPickerStyle())
-            .labelsHidden()
-            .frame(width: 130)
-            .accentColor(palette.accent)
         }
     }
 
     private var equalizerRow: some View {
         HStack {
-            Text("Equalizer")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(palette.primary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Equalizer")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(palette.primary)
+                if model.listeningMode != .standard {
+                    Text("Disabled in \(model.listeningMode.rawValue)")
+                        .font(.system(size: 10.5))
+                        .foregroundColor(palette.secondary)
+                }
+            }
             Spacer()
             if model.tenBandEqualizer {
                 Picker("Equalizer", selection: Binding(
@@ -171,6 +206,7 @@ struct QuickControlsView: View {
                 .labelsHidden()
                 .frame(width: 130)
                 .accentColor(palette.accent)
+                .disabled(model.listeningMode != .standard)
             } else {
                 Picker("Equalizer", selection: Binding(
                     get: { model.eqPreset },
@@ -184,8 +220,10 @@ struct QuickControlsView: View {
                 .labelsHidden()
                 .frame(width: 120)
                 .accentColor(palette.accent)
+                .disabled(model.listeningMode != .standard)
             }
         }
+        .opacity(model.listeningMode == .standard ? 1.0 : 0.5)
     }
 
     private var playbackRow: some View {

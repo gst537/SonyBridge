@@ -86,6 +86,15 @@ public:
 	bool getDsee();
 	void setDsee(bool enabled);
 
+	// Hardware Listening Mode (v2 AUDIO family: Background Music & 360 Upmix Cinema).
+	void requestListeningMode();
+	bool hasBgm();
+	bool getBgmEnabled();
+	int getBgmRoomSize(); // 0=My Room, 1=Living Room, 2=Cafe
+	bool hasCinema();
+	bool getCinemaEnabled();
+	void setListeningMode(bool bgmEnabled, bool cinemaEnabled, int roomSize);
+
 	// Reads the device's current ambient/NC state into the *current* properties (for live polling so
 	// changes made with the headphone's own button are reflected in the app).
 	void requestAmbientState();
@@ -174,6 +183,13 @@ private:
 	int _eqClearBass = 0;
 	bool _dsee = false;
 	bool _hasDsee = false;
+
+	bool _hasBgm = false;
+	unsigned char _bgmSubtype = V2Command::AUDIO_SUB_BGM;
+	bool _bgmEnabled = false;
+	int _bgmRoomSize = 1; // 1 = Living Room (middle)
+	bool _hasCinema = false;
+	bool _cinemaEnabled = false;
 
 	bool _hasAutoPowerOff = false; int _autoPowerOff = 0;
 	bool _hasFirmware = false; std::string _firmware;

@@ -8,34 +8,43 @@ import Combine
 import AppKit
 
 private let keepSpeakToChatOffKey = "XM6Hub_KeepSpeakToChatOffOnConnect"
-private let listeningModeKey = "XM6Hub_ActiveListeningMode"
 
 enum ListeningMode: String, CaseIterable, Identifiable {
     case standard = "Standard"
+    case bgm = "Background Music"
     case cinema = "Cinema"
-    case bgm = "BGM Focus"
-    case concert = "Concert Hall"
-    case voice = "Voice & Speech"
 
     var id: String { rawValue }
 
     var subtitle: String {
         switch self {
-        case .standard: return "Natural balanced reference"
-        case .cinema: return "360 spatial stage & deep bass"
-        case .bgm: return "Soft acoustic roll-off for work"
-        case .concert: return "Expansive reverberant acoustics"
-        case .voice: return "Speech clarity & podcast focus"
+        case .standard: return "Natural stereo playback"
+        case .bgm: return "Ambient room acoustics for focus"
+        case .cinema: return "360 spatial surround for video"
         }
     }
 
     var icon: String {
         switch self {
         case .standard: return "waveform"
-        case .cinema: return "film"
         case .bgm: return "cup.and.saucer.fill"
-        case .concert: return "music.note.house.fill"
-        case .voice: return "bubble.left.and.bubble.right.fill"
+        case .cinema: return "film"
+        }
+    }
+}
+
+enum BGMRoomSize: Int, CaseIterable, Identifiable {
+    case myRoom = 0
+    case livingRoom = 1
+    case cafe = 2
+
+    var id: Int { rawValue }
+
+    var label: String {
+        switch self {
+        case .myRoom: return "My Room"
+        case .livingRoom: return "Living Room"
+        case .cafe: return "Cafe"
         }
     }
 }
@@ -63,13 +72,11 @@ final class HeadphonesModel: ObservableObject {
     @Published var deviceName = ""
     @Published var supportsVpt = false
     @Published var vptPreset = 0
-    @Published var listeningMode: ListeningMode = {
-        if let saved = UserDefaults.standard.string(forKey: listeningModeKey),
-           let mode = ListeningMode(rawValue: saved) {
-            return mode
-        }
-        return .standard
-    }()
+    @Published var supportsListeningMode = false
+    @Published var hasBgm = false
+    @Published var hasCinema = false
+    @Published var listeningMode: ListeningMode = .standard
+    @Published var bgmRoomSize: BGMRoomSize = .livingRoom
     @Published var maxAmbientLevel = 20
 
     @Published var mode: SHCAmbientMode = .off
@@ -141,6 +148,8 @@ final class HeadphonesModel: ObservableObject {
     private var pendingPush: (mode: SHCAmbientMode, level: Int, focusVoice: Bool)?
     private var eqInFlight = false
     private var pendingEq: (bass: Int, bands: [Int])?
+    private var listeningModeInFlight = false
+    private var pendingListeningMode: (mode: ListeningMode, room: BGMRoomSize)?
 
     // Armed on each successful connect; consumed once Speak-to-Chat capability is
     // confirmed, so the off-on-connect enforcement fires at most once per connection.
@@ -280,6 +289,7 @@ final class HeadphonesModel: ObservableObject {
             self.speakToChat = self.bridge.speakToChat
             self.hasAdaptiveVolume = self.bridge.hasAdaptiveVolume
             self.adaptiveVolume = self.bridge.adaptiveVolume
+            self.syncListeningModeFromBridge()
             self.syncMultipointFromBridge()
             // Speak-to-Chat capability is only confirmed by the probeCapabilities pass
             // (the second completion), so this stays armed until then and fires at most
@@ -393,8 +403,13 @@ final class HeadphonesModel: ObservableObject {
             // Every 5th tick (10 s), also re-read which device has playback, so the menu-bar icon follows
             // changes made from the phone. Skipped while a multipoint write or refresh is in flight.
             tick += 1
-            if tick % 5 == 0 && self.hasPairedDevices && !self.multipointBusy && !self.refreshingMultipoint {
-                self.bridge.refreshMultipoint { self.syncMultipointFromBridge() }
+            if tick % 5 == 0 {
+                if self.hasPairedDevices && !self.multipointBusy && !self.refreshingMultipoint {
+                    self.bridge.refreshMultipoint { self.syncMultipointFromBridge() }
+                }
+                if self.supportsListeningMode && !self.listeningModeInFlight {
+                    self.bridge.refreshListeningMode { self.syncListeningModeFromBridge() }
+                }
             }
             self.bridge.refreshDynamic {
                 // Only publish what refreshDynamic actually re-read: ambient/NC state and the battery.
@@ -518,11 +533,13 @@ final class HeadphonesModel: ObservableObject {
         eqDebounceTimer = nil
         pendingPush = nil
         pendingEq = nil
+        pendingListeningMode = nil
         s2cAutoDisablePending = false
         bridge.disconnect()
         connected = false
         deviceName = ""
         errorMessage = nil
+        syncListeningModeFromBridge()
         syncMultipointFromBridge()
     }
 
@@ -540,9 +557,11 @@ final class HeadphonesModel: ObservableObject {
 
     private func handleUnexpectedDisconnect() {
         self.connected = false
+        self.pendingListeningMode = nil
         self.stopWatchingConnection()
         self.stopDynamicPolling()
         self.bridge.disconnect()
+        self.syncListeningModeFromBridge()
         self.syncMultipointFromBridge()
 
         if self.bridge.isSystemBluetoothConnected {
@@ -617,66 +636,63 @@ final class HeadphonesModel: ObservableObject {
         if level > 0 { assignIfChanged(\.ambientLevel, level) }
         assignIfChanged(\.focusOnVoice, bridge.focusOnVoice)
         assignIfChanged(\.focusOnVoiceAvailable, bridge.focusOnVoiceAvailable)
+        syncListeningModeFromBridge()
+    }
+
+    var availableListeningModes: [ListeningMode] {
+        var modes: [ListeningMode] = [.standard]
+        if hasBgm { modes.append(.bgm) }
+        if hasCinema { modes.append(.cinema) }
+        return modes
+    }
+
+    private func syncListeningModeFromBridge() {
+        assignIfChanged(\.hasBgm, bridge.hasBgm)
+        assignIfChanged(\.hasCinema, bridge.hasCinema)
+        assignIfChanged(\.supportsListeningMode, bridge.supportsListeningMode)
+        guard !listeningModeInFlight else { return }
+        if let room = BGMRoomSize(rawValue: bridge.bgmRoomSize) {
+            assignIfChanged(\.bgmRoomSize, room)
+        }
+        let resolved: ListeningMode = bridge.bgmEnabled ? .bgm : (bridge.cinemaEnabled ? .cinema : .standard)
+        assignIfChanged(\.listeningMode, resolved)
     }
 
     func setListeningMode(_ mode: ListeningMode) {
         listeningMode = mode
-        UserDefaults.standard.set(mode.rawValue, forKey: listeningModeKey)
+        pushListeningMode(mode, room: bgmRoomSize)
+    }
 
-        if supportsVpt {
-            let vptVal: Int
-            switch mode {
-            case .standard: vptVal = 0 // Off
-            case .cinema: vptVal = 2   // Arena
-            case .bgm: vptVal = 1      // Outdoor Festival
-            case .concert: vptVal = 3  // Concert Hall
-            case .voice: vptVal = 0    // Off
-            }
-            vptPreset = vptVal
-            bridge.setVptPreset(vptVal) { [weak self] ok, _ in
-                if ok { self?.vptPreset = vptVal }
-            }
+    func setBgmRoomSize(_ room: BGMRoomSize) {
+        bgmRoomSize = room
+        listeningMode = .bgm
+        pushListeningMode(.bgm, room: room)
+    }
+
+    private func pushListeningMode(_ mode: ListeningMode, room: BGMRoomSize) {
+        errorMessage = nil
+        if listeningModeInFlight {
+            pendingListeningMode = (mode, room)
+            return
         }
+        sendListeningMode((mode, room))
+    }
 
-        if tenBandEqualizer {
-            switch mode {
-            case .standard:
-                clearBass = 0
-                eqBands = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
-            case .cinema:
-                clearBass = 7
-                eqBands = [11, 10, 8, 6, 6, 7, 8, 9, 8, 7]
-            case .bgm:
-                clearBass = 2
-                eqBands = [7, 7, 6, 6, 5, 5, 4, 4, 3, 3]
-            case .concert:
-                clearBass = 5
-                eqBands = [9, 8, 7, 6, 6, 7, 8, 9, 10, 9]
-            case .voice:
-                clearBass = -4
-                eqBands = [2, 3, 4, 5, 8, 9, 9, 7, 5, 4]
+    private func sendListeningMode(_ sent: (mode: ListeningMode, room: BGMRoomSize)) {
+        listeningModeInFlight = true
+        let bgmOn = sent.mode == .bgm
+        let cinemaOn = sent.mode == .cinema
+        bridge.setListeningModeBgm(bgmOn, cinema: cinemaOn, roomSize: sent.room.rawValue) { ok, error in
+            self.listeningModeInFlight = false
+            if let pending = self.pendingListeningMode {
+                self.pendingListeningMode = nil
+                if pending != sent {
+                    self.sendListeningMode(pending)
+                    return
+                }
             }
-            EQPresetManager.shared.activeProfileName = mode.rawValue
-            applyCustomEq()
-        } else if supportsEqualizer {
-            switch mode {
-            case .standard:
-                clearBass = 0
-                eqBands = [0, 0, 0, 0, 0]
-            case .cinema:
-                clearBass = 7
-                eqBands = [2, 0, 3, 4, 3]
-            case .bgm:
-                clearBass = 2
-                eqBands = [1, 0, -2, -3, -4]
-            case .concert:
-                clearBass = 5
-                eqBands = [1, 2, 4, 5, 5]
-            case .voice:
-                clearBass = -4
-                eqBands = [-2, 5, 6, 3, 0]
-            }
-            applyCustomEq()
+            self.syncListeningModeFromBridge()
+            if !ok, let error = error { self.errorMessage = error }
         }
     }
 }

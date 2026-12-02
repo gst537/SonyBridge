@@ -380,6 +380,51 @@ int main()
 	expectRecoverable([] { CommandSerializer::unpackBtMessage(Buffer{ 0x00, 0x00, 0x00 }); },
 		"under-minimum-size frame did not throw RecoverableException");
 
+	// Listening mode (V2 AUDIO family: BGM 0xe6/0xe8 0x09 + Cinema 0xe6/0xe8 0x04, inverted 0x00=on/0x01=off).
+	auto fakeLm = std::make_unique<FakeV2Connector>();
+	auto* observedLm = fakeLm.get();
+	observedLm->reply = [](const Buffer& request) -> Buffer {
+		if (request == bytes({ 0xe6, 0x09 })) return bytes({ 0xe7, 0x09, 0x00, 0x02 }); // BGM ON, Cafe
+		if (request == bytes({ 0xe6, 0x04 })) return bytes({ 0xe7, 0x04, 0x01 });       // Cinema OFF
+		return {};
+	};
+	BluetoothWrapper bluetoothLm(std::move(fakeLm));
+	Headphones lm(bluetoothLm);
+	lm.requestListeningMode();
+	require(lm.hasBgm() && lm.getBgmEnabled() && lm.getBgmRoomSize() == 2,
+		"BGM mode state (enabled, room=Cafe) was not parsed");
+	require(lm.hasCinema() && !lm.getCinemaEnabled(), "Cinema mode state (off) was not parsed");
+
+	observedLm->sentPayloads.clear();
+	lm.setListeningMode(false, true, 2); // Switch BGM -> Cinema: disable BGM first, then enable Cinema
+	require(observedLm->sentPayloads.size() == 2
+		&& observedLm->sentPayloads[0] == bytes({ 0xe8, 0x09, 0x01, 0x02 })
+		&& observedLm->sentPayloads[1] == bytes({ 0xe8, 0x04, 0x00 }),
+		"Switching to Cinema must disable BGM first then enable Cinema");
+
+	observedLm->sentPayloads.clear();
+	lm.setListeningMode(true, false, 0); // Switch Cinema -> BGM (My Room): disable Cinema first, then enable BGM
+	require(observedLm->sentPayloads.size() == 2
+		&& observedLm->sentPayloads[0] == bytes({ 0xe8, 0x04, 0x01 })
+		&& observedLm->sentPayloads[1] == bytes({ 0xe8, 0x09, 0x00, 0x00 }),
+		"Switching to BGM must disable Cinema first then enable BGM");
+
+	// Alternate BGM subtype 0x03 fallback when 0x09 is unsupported
+	auto fakeBgmAlt = std::make_unique<FakeV2Connector>();
+	auto* observedAlt = fakeBgmAlt.get();
+	observedAlt->reply = [](const Buffer& request) -> Buffer {
+		if (request == bytes({ 0xe6, 0x03 })) return bytes({ 0xe7, 0x03, 0x01, 0x01 });
+		return {};
+	};
+	BluetoothWrapper bluetoothAlt(std::move(fakeBgmAlt));
+	Headphones bgmAlt(bluetoothAlt);
+	bgmAlt.requestListeningMode();
+	require(bgmAlt.hasBgm() && !bgmAlt.getBgmEnabled() && bgmAlt.getBgmRoomSize() == 1 && !bgmAlt.hasCinema(),
+		"Alternate BGM subtype 0x03 fallback failed");
+	bgmAlt.setListeningMode(true, false, 1);
+	require(observedAlt->sent(bytes({ 0xe8, 0x03, 0x00, 0x01 })),
+		"Alternate BGM SET must reuse discovered 0x03 subtype");
+
 	std::cout << "XM4 / multipoint / XM6 protocol tests passed\n";
 	return 0;
 }

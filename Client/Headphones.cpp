@@ -581,6 +581,124 @@ void Headphones::setDsee(bool enabled)
 	this->_dsee = enabled;
 }
 
+void Headphones::requestListeningMode()
+{
+	if (this->_conn.getProtocolVersion() != SonyProtocolVersion::V2) return;
+
+	unsigned char knownBgmSub = V2Command::AUDIO_SUB_BGM;
+	bool bgmKnown = false;
+	{
+		std::lock_guard guard(this->_propertyMtx);
+		bgmKnown = this->_hasBgm;
+		knownBgmSub = this->_bgmSubtype;
+	}
+
+	auto tryBgm = [this](unsigned char sub) -> bool {
+		try {
+			auto r = this->_conn.sendCommandAndReadResponse(
+				{ (char)V2Command::AUDIO_GET, (char)sub }, V2Command::AUDIO_RET, sub);
+			if (r.size() >= 4)
+			{
+				int room = (unsigned char)r[3];
+				if (room < 0 || room > 2) room = 1;
+				std::lock_guard guard(this->_propertyMtx);
+				this->_hasBgm = true;
+				this->_bgmSubtype = sub;
+				this->_bgmEnabled = ((unsigned char)r[2] == 0x00);
+				this->_bgmRoomSize = room;
+				return true;
+			}
+		} catch (...) {}
+		return false;
+	};
+
+	if (bgmKnown)
+	{
+		tryBgm(knownBgmSub);
+	}
+	else if (!tryBgm(V2Command::AUDIO_SUB_BGM))
+	{
+		tryBgm(V2Command::AUDIO_SUB_BGM_ALT);
+	}
+
+	try {
+		auto r = this->_conn.sendCommandAndReadResponse(
+			{ (char)V2Command::AUDIO_GET, (char)V2Command::AUDIO_SUB_CINEMA },
+			V2Command::AUDIO_RET, V2Command::AUDIO_SUB_CINEMA);
+		if (r.size() >= 3)
+		{
+			std::lock_guard guard(this->_propertyMtx);
+			this->_hasCinema = true;
+			this->_cinemaEnabled = ((unsigned char)r[2] == 0x00);
+		}
+	} catch (...) {}
+}
+
+bool Headphones::hasBgm() { std::lock_guard guard(this->_propertyMtx); return this->_hasBgm; }
+bool Headphones::getBgmEnabled() { std::lock_guard guard(this->_propertyMtx); return this->_bgmEnabled; }
+int Headphones::getBgmRoomSize() { std::lock_guard guard(this->_propertyMtx); return this->_bgmRoomSize; }
+bool Headphones::hasCinema() { std::lock_guard guard(this->_propertyMtx); return this->_hasCinema; }
+bool Headphones::getCinemaEnabled() { std::lock_guard guard(this->_propertyMtx); return this->_cinemaEnabled; }
+
+void Headphones::setListeningMode(bool bgmEnabled, bool cinemaEnabled, int roomSize)
+{
+	bool hasBgm = false;
+	bool hasCinema = false;
+	unsigned char bgmSub = V2Command::AUDIO_SUB_BGM;
+	{
+		std::lock_guard guard(this->_propertyMtx);
+		hasBgm = this->_hasBgm;
+		hasCinema = this->_hasCinema;
+		bgmSub = this->_bgmSubtype;
+	}
+	if (!hasBgm && !hasCinema)
+	{
+		throw std::logic_error("Listening mode capability has not been confirmed");
+	}
+	int clampedRoom = std::clamp(roomSize, 0, 2);
+
+	auto sendBgm = [&]() {
+		if (!hasBgm) return;
+		this->_conn.sendCommand({
+			(char)V2Command::AUDIO_SET,
+			(char)bgmSub,
+			(char)(bgmEnabled ? 0x00 : 0x01),
+			(char)clampedRoom
+		});
+	};
+	auto sendCinema = [&]() {
+		if (!hasCinema) return;
+		this->_conn.sendCommand({
+			(char)V2Command::AUDIO_SET,
+			(char)V2Command::AUDIO_SUB_CINEMA,
+			(char)(cinemaEnabled ? 0x00 : 0x01)
+		});
+	};
+
+	// Always turn the outgoing DSP mode off before engaging the new one.
+	if (bgmEnabled && !cinemaEnabled)
+	{
+		sendCinema();
+		sendBgm();
+	}
+	else
+	{
+		sendBgm();
+		sendCinema();
+	}
+
+	std::lock_guard guard(this->_propertyMtx);
+	if (this->_hasBgm)
+	{
+		this->_bgmEnabled = bgmEnabled;
+		this->_bgmRoomSize = clampedRoom;
+	}
+	if (this->_hasCinema)
+	{
+		this->_cinemaEnabled = cinemaEnabled;
+	}
+}
+
 void Headphones::requestAmbientState()
 {
 	// The NCASM inquired-type differs by protocol generation (v2=0x17, v1=0x02), and so does the reply
@@ -727,6 +845,8 @@ void Headphones::probeCapabilities()
 		auto r = this->_conn.sendCommandAndReadResponse({ (char)V2Command::BTNMODE_GET, (char)V2Command::SUB_SPEAK_TO_CHAT }, V2Command::BTNMODE_RET, V2Command::SUB_SPEAK_TO_CHAT);
 		if (r.size() >= 3) { std::lock_guard g(this->_propertyMtx); this->_speakToChat = (r[2] == 0); this->_hasSpeakToChat = true; }
 	} catch (...) {}
+
+	this->requestListeningMode();
 }
 
 bool Headphones::hasAutoPowerOff() { std::lock_guard guard(this->_propertyMtx); return this->_hasAutoPowerOff; }

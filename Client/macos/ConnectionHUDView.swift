@@ -154,12 +154,18 @@ struct ConnectionHUDView: View {
 
             // Footer info & Open Hub
             HStack {
-                HStack(spacing: 4) {
-                    Image(systemName: model.listeningMode.icon)
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(palette.accent)
-                    Text(model.listeningMode.rawValue)
-                        .font(.system(size: 10.5, weight: .medium))
+                if model.supportsListeningMode {
+                    HStack(spacing: 4) {
+                        Image(systemName: model.listeningMode.icon)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(palette.accent)
+                        Text(model.listeningMode.rawValue)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(palette.secondary)
+                    }
+                } else if !model.codec.isEmpty {
+                    Text(model.codec)
+                        .font(.system(size: 10.5, weight: .medium, design: .monospaced))
                         .foregroundColor(palette.secondary)
                 }
 

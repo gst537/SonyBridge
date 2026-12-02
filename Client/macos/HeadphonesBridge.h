@@ -59,6 +59,13 @@ typedef NS_ENUM(NSInteger, SHCAmbientMode) {
 @property (nonatomic, readonly) BOOL supportsDsee;        // true after a successful read-only probe
 @property (nonatomic, readonly) BOOL dsee;                // DSEE / audio upsampling
 
+@property (nonatomic, readonly) BOOL supportsListeningMode;
+@property (nonatomic, readonly) BOOL hasBgm;
+@property (nonatomic, readonly) BOOL bgmEnabled;
+@property (nonatomic, readonly) NSInteger bgmRoomSize;    // 0=My Room, 1=Living Room, 2=Cafe
+@property (nonatomic, readonly) BOOL hasCinema;
+@property (nonatomic, readonly) BOOL cinemaEnabled;
+
 // Optional features (present only if the device answered the capability probe on connect).
 @property (nonatomic, readonly) BOOL hasAutoPowerOff;
 @property (nonatomic, readonly) NSInteger autoPowerOff;   // 0=Off,1=5m,2=30m,3=1h,4=3h,5=when taken off
@@ -114,6 +121,13 @@ typedef NS_ENUM(NSInteger, SHCAmbientMode) {
 
 // Sets hardware VPT surround preset for supported headsets (0=Off, 1=Outdoor, 2=Arena, 3=Concert Hall, 4=Club).
 - (void)setVptPreset:(NSInteger)preset completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
+
+// Sets Sony V2 hardware Listening Mode (Standard = both NO, Background Music, or Cinema).
+- (void)setListeningModeBgm:(BOOL)bgmEnabled
+                     cinema:(BOOL)cinemaEnabled
+                   roomSize:(NSInteger)roomSize
+                 completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
+- (void)refreshListeningModeWithCompletion:(void (^)(void))completion;
 
 - (void)setAutoPowerOff:(NSInteger)index completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;
 - (void)setSpeakToChat:(BOOL)enabled completion:(void (^)(BOOL ok, NSString * _Nullable error))completion;

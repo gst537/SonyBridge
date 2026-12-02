@@ -95,6 +95,14 @@ namespace V2Command
 	inline constexpr unsigned char DSEE_GET     = 0xe6; // payload: e6 01
 	inline constexpr unsigned char DSEE_RET     = 0xe7; // reply: e7 01 <enabled 0/1>
 	inline constexpr unsigned char DSEE_SET     = 0xe8; // payload: e8 01 <enabled 0/1>
+	// AUDIO parameter family (0xe6..0xe8), shared with DSEE.
+	// Enable/disable for BGM and Cinema is inverted on the wire: 0x00 = enabled, 0x01 = disabled.
+	inline constexpr unsigned char AUDIO_GET          = 0xe6;
+	inline constexpr unsigned char AUDIO_RET          = 0xe7;
+	inline constexpr unsigned char AUDIO_SET          = 0xe8;
+	inline constexpr unsigned char AUDIO_SUB_BGM      = 0x09; // GET e6 09 -> e7 09 <00/01> <room 0..2>
+	inline constexpr unsigned char AUDIO_SUB_BGM_ALT  = 0x03; // alternate BGM sub-type on some firmware
+	inline constexpr unsigned char AUDIO_SUB_CINEMA   = 0x04; // GET e6 04 -> e7 04 <00/01>
 	inline constexpr unsigned char FW_GET       = 0x04; // payload: 04 02  -> RET 05 02 <ascii version...>
 	inline constexpr unsigned char FW_RET       = 0x05;
 	inline constexpr unsigned char CODEC_GET    = 0x12; // payload: 12 02  -> RET 13 02 <codec>

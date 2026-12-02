@@ -121,7 +121,9 @@ struct ContentView: View {
                     removal: .opacity
                 ))
         }
-        listeningModeCard
+        if model.supportsListeningMode {
+            listeningModeCard
+        }
     }
 
     @ViewBuilder
@@ -180,18 +182,20 @@ struct ContentView: View {
             StatusChips(model: model)
 
             // Headphone finish colorway swatches
+            let resolvedModel = SonyHeadphoneModel.resolve(from: model.deviceName)
             let available = HeadphoneColorway.availableColors(for: model.deviceName)
             if !available.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(available) { color in
                         let selected = colorManager.selectedColor(for: model.deviceName) == color
+                        let label = color.displayName(for: resolvedModel)
                         Button(action: {
                             withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
                                 colorManager.setColor(color, for: model.deviceName)
                             }
                         }) {
                             Circle()
-                                .fill(color.swatchColor)
+                                .fill(color.swatchColor(for: resolvedModel))
                                 .frame(width: 16, height: 16)
                                 .overlay(
                                     Circle()
@@ -200,8 +204,8 @@ struct ContentView: View {
                                 .scaleEffect(selected ? 1.2 : 1.0)
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .help(color.displayName)
-                        .accessibilityLabel("Select \(color.displayName) finish")
+                        .help(label)
+                        .accessibilityLabel("Select \(label) finish")
                     }
                 }
                 .padding(.top, 2)
@@ -270,17 +274,9 @@ struct ContentView: View {
             HStack(alignment: .center) {
                 cardTitle("Listening Mode")
                 Spacer()
-                if model.supportsVpt {
-                    Text("Spatial Audio")
-                        .font(.system(size: 9.5, weight: .medium, design: .default))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(palette.raised, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        .foregroundColor(palette.secondary)
-                }
             }
 
-            Text("Acoustic spatial staging and DSP tuning tailored to your media and environment.")
+            Text("Hardware spatial DSP controlled directly on your Sony headphones.")
                 .font(.system(size: 11))
                 .foregroundColor(palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -306,7 +302,7 @@ struct ContentView: View {
                         .foregroundColor(palette.secondary)
                 }
                 Spacer()
-                if model.tenBandEqualizer && model.eqPreset == 0xA0 {
+                if model.tenBandEqualizer && model.eqPreset == 0xA0 && model.listeningMode == .standard {
                     Button(action: {
                         newPresetName = ""
                         showingSavePresetAlert = true
@@ -323,7 +319,15 @@ struct ContentView: View {
                 }
             }
 
-            EQPreview(bands: model.effectiveEqBands, range: model.tenBandEqualizer ? 0...12 : -10...10)
+            if model.listeningMode != .standard {
+                Text("Unavailable in \(model.listeningMode.rawValue) mode — switch to Standard to adjust EQ.")
+                    .font(.system(size: 11))
+                    .foregroundColor(palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Group {
+                EQPreview(bands: model.effectiveEqBands, range: model.tenBandEqualizer ? 0...12 : -10...10)
 
             if model.tenBandEqualizer {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -477,6 +481,9 @@ struct ContentView: View {
                     }
                 }
             }
+            }
+            .opacity(model.listeningMode == .standard ? 1.0 : 0.45)
+            .disabled(model.listeningMode != .standard)
         }
         .themedCard()
     }
@@ -873,20 +880,26 @@ struct ContentView: View {
             sectionLabel("Headphone Finish")
                 .padding(.top, 12)
                 .padding(.bottom, 6)
-            HStack(spacing: 6) {
+            let resolvedModel = SonyHeadphoneModel.resolve(from: model.deviceName)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(HeadphoneColorway.availableColors(for: model.deviceName)) { color in
                     let selected = colorManager.selectedColor(for: model.deviceName) == color
                     Button(action: {
                         colorManager.setColor(color, for: model.deviceName)
                     }) {
                         HStack(spacing: 5) {
-                            Circle().fill(color.swatchColor).frame(width: 10, height: 10)
-                            Text(color.displayName)
+                            Circle()
+                                .fill(color.swatchColor(for: resolvedModel))
+                                .frame(width: 10, height: 10)
+                                .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 0.5))
+                            Text(color.displayName(for: resolvedModel))
                                 .font(.system(size: 10.5, weight: selected ? .semibold : .regular))
                                 .foregroundColor(selected ? palette.primary : palette.secondary)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
                         }
                         .padding(.horizontal, 7)
-                        .padding(.vertical, 4)
+                        .padding(.vertical, 5)
                         .background(selected ? palette.accent.opacity(0.18) : Color(white: 1.0, opacity: 0.05))
                         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
@@ -1014,15 +1027,11 @@ final class EQPresetManager: ObservableObject {
     }
 
     func applyProfile(_ profile: CustomEQProfile, to model: HeadphonesModel) {
-        if let mode = ListeningMode(rawValue: profile.name) {
-            model.setListeningMode(mode)
-        } else {
-            activeProfileName = profile.name
-            model.eqPreset = 0xA0
-            model.eqBands = profile.bands
-            model.clearBass = profile.clearBass ?? 0
-            model.applyCustomEq()
-        }
+        activeProfileName = profile.name
+        model.eqPreset = 0xA0
+        model.eqBands = profile.bands
+        model.clearBass = profile.clearBass ?? 0
+        model.applyCustomEq()
     }
 }
 
@@ -1132,39 +1141,10 @@ struct ProductImage: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var resolvedImageName: String? {
-        let lower = deviceName.lowercased()
-        let color = colorManager.selectedColor(for: deviceName).rawValue
-
-        if lower.contains("xm6") || lower.contains("wh-1000xm6") {
-            let candidate = "wh-1000xm6-\(color)"
-            if NSImage(named: candidate) != nil { return candidate }
-            let fallback = "wh-1000xm5-\(color)"
-            if NSImage(named: fallback) != nil { return fallback }
-            return "wh-1000xm6"
-        }
-        if lower.contains("xm5") && !lower.contains("wf-") {
-            let candidate = "wh-1000xm5-\(color)"
-            if NSImage(named: candidate) != nil { return candidate }
-            return "wh-1000xm5"
-        }
-        if lower.contains("xm4") && !lower.contains("wf-") {
-            let candidate = "wh-1000xm4-\(color)"
-            if NSImage(named: candidate) != nil { return candidate }
-            return "wh-1000xm4"
-        }
-        if lower.contains("wf-1000xm5") {
-            let candidate = "wf-1000xm5-\(color)"
-            if NSImage(named: candidate) != nil { return candidate }
-            return "wf-1000xm5"
-        }
-        if lower.contains("xm3") {
-            return "wh-1000xm3"
-        }
-        let direct = lower.replacingOccurrences(of: " ", with: "-")
-        if NSImage(named: direct) != nil {
-            return direct
-        }
-        return nil
+        HeadphoneColorwayManager.resolveImageName(
+            for: deviceName,
+            color: colorManager.selectedColor(for: deviceName)
+        )
     }
 
     var body: some View {
@@ -1424,10 +1404,32 @@ struct ListeningModeControl: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            ForEach(ListeningMode.allCases) { mode in
+            ForEach(model.availableListeningModes) { mode in
                 modeRow(mode)
+                if mode == .bgm && model.listeningMode == .bgm && model.hasBgm {
+                    roomSizeRow
+                }
             }
         }
+    }
+
+    private var roomSizeRow: some View {
+        HStack(spacing: 6) {
+            ForEach(BGMRoomSize.allCases) { room in
+                let isSelected = model.bgmRoomSize == room
+                Button(action: { model.setBgmRoomSize(room) }) {
+                    Text(room.label)
+                        .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .selectable(isSelected, filledWhenIdle: true)
+                }
+                .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel("Background Music room size \(room.label)")
+            }
+        }
+        .padding(.leading, 12)
+        .padding(.top, 2)
     }
 
     private func modeRow(_ mode: ListeningMode) -> some View {
