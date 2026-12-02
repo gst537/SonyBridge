@@ -59,19 +59,19 @@ cd SonyBridge
   <img src="docs/feature-hud-notch.png" alt="Compact and expanded Connection Notch HUD states" width="720" />
 </p>
 
-- **Top-center pill banner** docks cleanly at the screen top (or just beneath the MacBook notch) whenever headphones connect.
-- **Hover expansion** opens quick-action toggles for **Noise Canceling**, **Ambient Sound**, **Off**, **Listening Mode**, battery status, and a one-click jump into the full window.
-- **Auto-dismissal** after 3.5 seconds when unhovered; configurable toggle and **Preview Banner** button in Settings.
+- **Top-center pill banner** docks cleanly beneath the MacBook notch or top screen edge whenever headphones connect (`ConnectionHUDController`).
+- **Hover expansion** reveals **Noise Canceling**, **Ambient**, and **Off** quick toggles, battery status, active **Listening Mode** (or Bluetooth codec), a dismiss button, and a direct **Open Sony Hub** action.
+- **Auto-dismissal** after 4.5 seconds (or 2.2 seconds after leaving hover), with an on/off toggle and **Preview Banner** button in Settings.
 
 ### Menu Bar Quick Controls
 
 <p align="center">
-  <img src="docs/feature-quick-controls.png" alt="Menu Bar Quick Controls popover" width="380" />
+  <img src="docs/feature-quick-controls.png" alt="Menu Bar Quick Controls panel" width="360" />
 </p>
 
-- **Single-click popover** exposes Ambient Sound Control, Listening Mode, battery percentage, Bluetooth codec badge, and active audio routing without opening the main window.
+- **Single-click floating panel** works over standard Desktop spaces **and macOS Full Screen apps** without kicking you out of Full Screen, exposing Ambient Sound Control, Listening Mode (`Room` selector when Background Music is active), Equalizer preset picker, battery, codec badge, and active playback routing.
 - **Dynamic menu bar icon** reflects the active playback device (`Mac`, `iPhone`, or headset) so you know which multipoint host owns audio before hitting play.
-- **Option-click (`⌥` + Left Click)** on the menu bar icon cycles **Noise Canceling &rarr; Ambient Sound &rarr; Off** immediately.
+- **Option-click (`⌥` + Left Click)** on the menu bar icon cycles **Noise Canceling &rarr; Ambient &rarr; Off** immediately; **Right-click** opens quick pin/connect/quit actions.
 
 ### Hardware 10-Band &amp; 5-Band Equalizer
 
@@ -93,9 +93,9 @@ cd SonyBridge
 
 ### Multipoint &amp; Audio Routing
 
-- **Instant playback switching** on Sony multipoint headphones lets you jump audio between your Mac, iPhone, iPad, or secondary host without digging into Bluetooth menus.
-- **Paired device management** shows connected status and allows one-click connect/disconnect per slot on supported V2 devices.
-- Hardware capability checks automatically hide multipoint switchers on single-point models (such as original LinkBuds).
+- **Playback switching &amp; pinning** on Sony multipoint headphones lets you move or lock active audio routing (`Switch playback device`, `Switch playback device and fix`, `Fix` / `Unfix`) between your Mac, iPhone, or other connected hosts from the Devices card or menu bar.
+- **Connected &amp; paired device list** displays active playback indicators, lock state, device class icons, and one-click multipoint diagnostics export.
+- Hardware capability checks automatically hide multipoint controls on single-point models (such as original LinkBuds).
 
 ### Official Colorway Finishes
 
@@ -154,17 +154,56 @@ Global Carbon hotkeys work anywhere in macOS while Sony Hub is running:
 
 ## Architecture
 
-Sony Hub isolates raw Bluetooth packet framing in portable C++, bridges safely to macOS Bluetooth in Objective-C++, and keeps UI state reactive in SwiftUI:
+Sony Hub isolates raw Bluetooth packet framing in portable C++, bridges safely to macOS Bluetooth in Objective-C++, and drives all UI surfaces from one reactive SwiftUI store:
 
+```mermaid
+flowchart TB
+    subgraph UI["macOS UI & Global Surfaces (SwiftUI + AppKit)"]
+        CW["ContentView<br/>Main Console"]
+        QC["QuickControlsPanel<br/>Menu Bar Popover (Full Screen Safe)"]
+        HUD["ConnectionHUDController<br/>Notch Banner NSPanel"]
+        HK["GlobalHotkeyManager<br/>Carbon Hotkeys"]
+    end
+
+    subgraph State["Reactive State & Serial Bridge"]
+        HM["HeadphonesModel<br/>ObservableObject + Debounce"]
+        HB["HeadphonesBridge.mm<br/>Serial Command Queue & Reconnect"]
+        BT["MacOSBluetoothConnector.mm<br/>IOBluetoothRFCOMMChannel Framing"]
+    end
+
+    subgraph Core["Portable C++ Sony Protocol Engine"]
+        HP["Headphones.cpp + Constants.h<br/>V1/V2 Codec, EQ, Listening Mode (0xE6/0xE7/0xE8), Multipoint"]
+    end
+
+    HW(["Sony Headphones / Earbuds<br/>Classic Bluetooth RFCOMM"])
+
+    CW & QC & HUD & HK --> HM
+    HM <--> HB
+    HB <--> BT
+    HB <--> HP
+    BT <--> HW
 ```
-Client/macos/          SwiftUI views, Theme engine, Carbon hotkeys, ConnectionHUD, Colorways
-   │
-   ▼
-Client/macos/HeadphonesBridge.mm   Objective-C++ wrapper + RFCOMM reconnect & serial command queue
-Client/macos/MacOSBluetoothConnector.mm   IOBluetoothRFCOMMChannel lifecycle & stream framing
-   │
-   ▼
-Client/Headphones.cpp + Constants.h   Portable C++ Sony V1/V2 protocol codec & capability state machine
+
+```mermaid
+sequenceDiagram
+    participant UI as SwiftUI View / Hotkey
+    participant Model as HeadphonesModel
+    participant Bridge as HeadphonesBridge (.mm)
+    participant Core as Headphones (.cpp)
+    participant BT as Sony Headset (RFCOMM)
+
+    UI->>Model: Change ANC / EQ / Listening Mode
+    Model->>Bridge: Enqueue command on serial queue
+    Bridge->>Core: Encode Sony V1/V2 frame
+    Core->>BT: Send RFCOMM packet (escaped + checksum)
+    alt ACK received
+        BT-->>Core: Return/Notify state frame
+        Core-->>Bridge: Update capability & state fields
+        Bridge-->>Model: Publish synced state on main thread
+    else Channel dropped / error
+        Bridge->>BT: Tear down & reopen RFCOMM + re-probe capabilities
+        Bridge-->>Model: Roll back UI if rejected or disconnected
+    end
 ```
 
 ---

@@ -258,202 +258,271 @@ struct FrequencyCurveVisual: View {
     }
 }
 
-// MARK: - Main Application Console Window
+// MARK: - Main Application Console Window (Matches real ContentView.swift)
 struct MainAppConsoleVisual: View {
     let theme: ShowcaseTheme
-    let eqBands: [Int] = [9, 10, 8, 6, 6, 7, 8, 8, 9, 8] // Studio Mastering Curve
+    let eqBands: [Int] = [8, 9, 7, 5, 5, 6, 7, 7, 8, 7]
     let labels = ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+    let presets = [
+        "Off", "Custom", "Flat",
+        "Cinema", "BGM Focus", "Concert Hall",
+        "Voice & Speech", "Bass Boost", "Excited",
+        "Vocal", "Treble", "Warm"
+    ]
+    let swatches: [UInt32] = [0x1C1D20, 0xD7D9DE, 0x22324B, 0xC8B0B2, 0xD9C5B9, 0x2F3E34]
+
+    private var isSignature: Bool { theme == .signatureGold }
 
     var body: some View {
         VStack(spacing: 0) {
-            // macOS Window Titlebar
-            HStack(spacing: 8) {
-                HStack(spacing: 6) {
-                    Circle().fill(Color(hex: 0xff5f56)).frame(width: 10, height: 10)
-                    Circle().fill(Color(hex: 0xffbd2e)).frame(width: 10, height: 10)
-                    Circle().fill(Color(hex: 0x27c93f)).frame(width: 10, height: 10)
-                }
+            // Transparent macOS Titlebar with traffic lights only (matches ViewController.mm)
+            HStack(spacing: 7) {
+                Circle().fill(Color(hex: 0xff5f56)).frame(width: 10, height: 10)
+                Circle().fill(Color(hex: 0xffbd2e)).frame(width: 10, height: 10)
+                Circle().fill(Color(hex: 0x27c93f)).frame(width: 10, height: 10)
                 Spacer()
-                Text("Sony Hub")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundColor(theme.primary.opacity(0.85))
-                Spacer()
-                Image(systemName: "slider.horizontal.3")
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.secondary)
             }
             .padding(.horizontal, 14)
-            .frame(height: 32)
-            .background(theme.card.opacity(0.95))
-            .overlay(Divider().background(theme.cardStroke), alignment: .bottom)
+            .frame(height: 28)
 
-            // Content Columns
+            // Two-column layout matching ContentView.connectedView
             HStack(alignment: .top, spacing: 18) {
-                // Left Column: Product Stage & Listening Mode
+                // Left Column: Hero Stage, Ambient Card, Listening Mode Card
                 VStack(spacing: 14) {
-                    // Stage
-                    VStack(spacing: 8) {
+                    // Bare Device Hero (matches ContentView.deviceHero)
+                    VStack(spacing: 9) {
+                        HStack(spacing: 8) {
+                            Spacer()
+                            roundIcon("ellipsis")
+                            roundIcon("power")
+                        }
+
                         ZStack {
                             Circle()
                                 .fill(Color(hex: 0x161618))
-                                .frame(width: 130, height: 130)
+                                .frame(width: 158, height: 158)
                             Circle()
                                 .strokeBorder(theme.cardStroke, lineWidth: 1)
-                                .frame(width: 130, height: 130)
+                                .frame(width: 158, height: 158)
+                            Circle()
+                                .strokeBorder(Color.white.opacity(0.04), lineWidth: 1)
+                                .frame(width: 128, height: 128)
 
                             Image(nsImage: hpImage)
                                 .resizable()
                                 .aspectRatio(contentMode: .fit)
-                                .frame(width: 120, height: 120)
+                                .frame(width: 144, height: 144)
                         }
 
                         VStack(spacing: 3) {
                             Text("WH-1000XM6")
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.system(size: 18, weight: .semibold))
                                 .foregroundColor(theme.primary)
                             Text("Wireless Noise Canceling Stereo Headset")
                                 .font(.system(size: 10))
                                 .foregroundColor(theme.secondary)
                         }
 
-                        // Status Chips
+                        // Real StatusChips capsules
                         HStack(spacing: 6) {
-                            HStack(spacing: 4) {
-                                Circle().fill(Color(hex: 0x4cc38a)).frame(width: 5, height: 5)
-                                Text("Connected")
-                                    .font(.system(size: 9.5, weight: .medium))
-                                    .foregroundColor(theme.secondary)
+                            statusPill {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "bolt.fill")
+                                        .font(.system(size: 8.5, weight: .semibold))
+                                        .foregroundColor(theme.accent)
+                                    Text("83%")
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                        .foregroundColor(theme.primary)
+                                }
                             }
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(theme.raised, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(theme.cardStroke, lineWidth: 1))
-
-                            HStack(spacing: 4) {
-                                Image(systemName: "bolt.fill")
-                                    .font(.system(size: 8))
-                                    .foregroundColor(theme.accent)
-                                Text("83%")
-                                    .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
+                            statusPill {
+                                Text(isSignature ? "LDAC" : "LDAC")
+                                    .font(.system(size: 9.5, weight: .semibold))
                                     .foregroundColor(theme.primary)
                             }
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(theme.raised, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(theme.cardStroke, lineWidth: 1))
-
-                            Text("LDAC 96kHz")
-                                .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
-                                .foregroundColor(theme.accentText)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(theme.raised, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(theme.cardStroke, lineWidth: 1))
+                            statusPill {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "waveform.badge.minus")
+                                        .font(.system(size: 8.5, weight: .semibold))
+                                        .foregroundColor(theme.accent)
+                                    Text(isSignature ? "NOISE CANCELING" : "Noise Canceling")
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                        .foregroundColor(theme.primary)
+                                }
+                            }
                         }
+
+                        // 6 Official Colorway Swatch Dots
+                        HStack(spacing: 7) {
+                            ForEach(0..<swatches.count, id: \.self) { i in
+                                let selected = i == 2 // Midnight Blue finish matches hero render
+                                Circle()
+                                    .fill(Color(hex: swatches[i]))
+                                    .frame(width: 13, height: 13)
+                                    .overlay(
+                                        Circle().strokeBorder(selected ? theme.accent : Color.white.opacity(0.18), lineWidth: selected ? 2 : 1)
+                                    )
+                                    .scaleEffect(selected ? 1.18 : 1.0)
+                            }
+                        }
+                        .padding(.top, 2)
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
-                    .background(theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
+                    .padding(.bottom, 2)
 
                     // Ambient Sound Control Card
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Ambient Sound Control")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(theme.primary)
+                    VStack(alignment: .leading, spacing: 11) {
+                        cardHeading("Ambient Sound Control")
 
-                        HStack(spacing: 0) {
+                        HStack(spacing: isSignature ? 5 : 0) {
                             ancButton("Noise Canceling", icon: "waveform.badge.minus", active: true)
-                            ancButton("Ambient Sound", icon: "ear", active: false)
+                            ancButton("Ambient", icon: "ear", active: false)
                             ancButton("Off", icon: "power", active: false)
                         }
-                        .padding(2)
-                        .background(Color.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.cardStroke, lineWidth: 1))
+                        .padding(isSignature ? 0 : 2.5)
+                        .background(isSignature ? Color.clear : Color.black.opacity(0.32), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(isSignature ? Color.clear : theme.cardStroke, lineWidth: 1))
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
+                    .padding(13)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
 
                     // Listening Mode Card
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("Listening Mode")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(theme.primary)
-                            Spacer()
-                            Text("Hardware DSP")
-                                .font(.system(size: 9, weight: .medium))
-                                .foregroundColor(theme.secondary)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(theme.raised, in: RoundedRectangle(cornerRadius: 4))
-                        }
+                    VStack(alignment: .leading, spacing: 9) {
+                        cardHeading("Listening Mode")
+                        Text("Hardware spatial DSP controlled directly on your Sony headphones.")
+                            .font(.system(size: 9.5))
+                            .foregroundColor(theme.secondary)
+                            .lineLimit(2)
 
                         VStack(spacing: 5) {
-                            modeRow("Standard", sub: "Direct playback with 10-band EQ", selected: true)
-                            modeRow("Background Music", sub: "My Room, Living Room & Cafe acoustics", selected: false)
-                            modeRow("Cinema", sub: "360 Spatial Sound Upmix for video", selected: false)
+                            modeRow("Standard", sub: "Direct playback with equalizer", icon: "headphones", selected: true)
+                            modeRow("Background Music", sub: "Spacious room acoustics", icon: "music.note.house", selected: false)
+                            modeRow("Cinema", sub: "Wide 360-style spatial soundstage", icon: "film", selected: false)
                         }
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
+                    .padding(13)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
                 }
-                .frame(width: 290)
+                .frame(width: 300)
 
-                // Right Column: 10-Band Graphic Equalizer & Device Management
+                // Right Column: Devices Card (top) + Equalizer Card (below)
                 VStack(spacing: 14) {
-                    // Equalizer Card
-                    VStack(alignment: .leading, spacing: 12) {
+                    // Devices Card (matches ContentView.devicesCard)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            cardHeading("Devices")
+                            Spacer()
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundColor(theme.secondary)
+                        }
+
+                        HStack {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Playback device")
+                                    .font(.system(size: 11.5, weight: .medium))
+                                    .foregroundColor(theme.primary)
+                                Text("Switches automatically")
+                                    .font(.system(size: 9.5))
+                                    .foregroundColor(theme.secondary)
+                            }
+                            Spacer()
+                            Text("Fix")
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundColor(theme.primary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 4)
+                                .background(theme.raised, in: Capsule())
+                                .overlay(Capsule().strokeBorder(theme.cardStroke, lineWidth: 1))
+                        }
+
+                        Text("CONNECTED")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .tracking(0.8)
+                            .foregroundColor(theme.secondary.opacity(0.8))
+
+                        VStack(spacing: 7) {
+                            deviceRow("MacBook Pro", sub: "This Mac", icon: "laptopcomputer", playback: true)
+                            deviceRow("iPhone", sub: nil, icon: "iphone", playback: false)
+                        }
+                    }
+                    .padding(13)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
+
+                    // Equalizer Card (matches ContentView.equalizerCard)
+                    VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             HStack(spacing: 6) {
-                                Text("Equalizer")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundColor(theme.primary)
+                                cardHeading("Equalizer")
                                 Text("10-band")
-                                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                                    .font(.system(size: 9, weight: .medium, design: .monospaced))
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 2)
                                     .background(theme.raised, in: RoundedRectangle(cornerRadius: 4))
                                     .foregroundColor(theme.secondary)
                             }
                             Spacer()
-                            Text("Custom")
-                                .font(.system(size: 10.5, weight: .medium))
-                                .foregroundColor(theme.accentText)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 2.5)
-                                .background(theme.raised, in: RoundedRectangle(cornerRadius: 5))
-                                .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(theme.cardStroke, lineWidth: 1))
+                            HStack(spacing: 3) {
+                                Image(systemName: "plus.circle")
+                                Text("Save Preset")
+                            }
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(theme.accent)
                         }
 
-                        // Spectrum Curve
-                        FrequencyCurveVisual(bands: eqBands, theme: theme)
+                        // Preview (VU bars in Signature, smooth spline otherwise)
+                        if isSignature {
+                            HStack(alignment: .bottom, spacing: 5) {
+                                ForEach(eqBands.indices, id: \.self) { i in
+                                    let norm = Double(eqBands[i]) / 12.0
+                                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                                        .fill(theme.accent.opacity(0.55 + 0.4 * norm))
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: max(6, 6 + 34 * norm))
+                                }
+                            }
+                            .frame(height: 44)
+                            .padding(.horizontal, 4)
+                        } else {
+                            FrequencyCurveVisual(bands: eqBands, theme: theme)
+                                .frame(height: 46)
+                        }
 
-                        // Studio Console Faders
+                        // 3-Column EQ Profile Grid (matches ContentView 10-band grid)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
+                            ForEach(presets, id: \.self) { name in
+                                eqPresetPill(name, active: name == "Custom")
+                            }
+                        }
+
+                        Divider().background(theme.cardStroke)
+
+                        // Frequency Response Sliders
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text("Frequency Response")
-                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .font(.system(size: 10, weight: .semibold))
                                     .foregroundColor(theme.primary)
                                 Spacer()
-                                HStack(spacing: 4) {
+                                HStack(spacing: 3) {
                                     Image(systemName: "arrow.counterclockwise")
                                     Text("Reset Flat")
                                 }
-                                .font(.system(size: 9.5, weight: .medium))
+                                .font(.system(size: 9, weight: .medium))
                                 .foregroundColor(theme.secondary)
                             }
 
                             HStack(spacing: 2) {
                                 ForEach(0..<labels.count, id: \.self) { i in
-                                    StudioFaderVisual(label: labels[i], value: eqBands[i], theme: theme)
+                                    StudioFaderVisual(label: labels[i], value: eqBands[i], theme: theme, compact: true)
                                 }
                             }
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 6)
                             .padding(.horizontal, 4)
                             .background(
                                 RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -462,247 +531,342 @@ struct MainAppConsoleVisual: View {
                             )
                         }
 
-                        // Clear Bass Tactile Slider
-                        HStack(spacing: 10) {
-                            HStack(spacing: 5) {
+                        // Clear Bass Recessed Pill
+                        HStack(spacing: 8) {
+                            HStack(spacing: 4) {
                                 Image(systemName: "waveform.badge.plus")
-                                    .font(.system(size: 10, weight: .semibold))
+                                    .font(.system(size: 9.5, weight: .semibold))
                                     .foregroundColor(theme.accent)
                                 Text("Clear Bass")
-                                    .font(.system(size: 10.5, weight: .medium))
+                                    .font(.system(size: 10, weight: .medium))
                                     .foregroundColor(theme.primary)
                             }
-                            .frame(width: 85, alignment: .leading)
+                            .frame(width: 78, alignment: .leading)
 
-                            // Slider Bar
                             ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 3)
+                                RoundedRectangle(cornerRadius: 2.5)
                                     .fill(Color.black.opacity(0.45))
-                                    .frame(height: 5)
-                                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
-
-                                RoundedRectangle(cornerRadius: 3)
+                                    .frame(height: 4)
+                                RoundedRectangle(cornerRadius: 2.5)
                                     .fill(theme.accent)
-                                    .frame(width: 140, height: 5)
-
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 3)
-                                        .fill(LinearGradient(colors: [theme.faderCapTop, theme.faderCapBottom], startPoint: .top, endPoint: .bottom))
-                                        .frame(width: 15, height: 16)
-                                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
-                                    Rectangle().fill(theme.accent).frame(width: 1, height: 8)
-                                }
-                                .position(x: 140, y: 8)
+                                    .frame(width: 145, height: 4)
+                                RoundedRectangle(cornerRadius: 3)
+                                    .fill(LinearGradient(colors: [theme.faderCapTop, theme.faderCapBottom], startPoint: .top, endPoint: .bottom))
+                                    .frame(width: 13, height: 14)
+                                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
+                                    .position(x: 145, y: 7)
                             }
-                            .frame(height: 16)
+                            .frame(height: 14)
 
                             Text("+4")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
                                 .foregroundColor(theme.accentText)
-                                .frame(width: 24, alignment: .trailing)
+                                .frame(width: 22, alignment: .trailing)
                         }
-                        .padding(.top, 2)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 9)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.black.opacity(0.35))
+                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.cardStroke, lineWidth: 1))
+                        )
                     }
-                    .padding(14)
-                    .background(theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
-
-                    // Bluetooth Multipoint Card
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text("Audio Routing & Multipoint")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundColor(theme.primary)
-                            Spacer()
-                            Text("2 Devices Paired")
-                                .font(.system(size: 9.5))
-                                .foregroundColor(theme.secondary)
-                        }
-
-                        HStack(spacing: 8) {
-                            deviceChip("MacBook Pro 16\"", active: true, icon: "laptopcomputer")
-                            deviceChip("Tarun's iPhone 16 Pro", active: false, icon: "iphone")
-                        }
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity)
+                    .padding(13)
                     .background(theme.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
                 }
                 .frame(maxWidth: .infinity)
             }
-            .padding(18)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 18)
+            .padding(.top, 4)
         }
-        .frame(width: 760, height: 560)
+        .frame(width: 820, height: 675)
         .background(theme.background)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.cardStroke, lineWidth: 1))
         .shadow(color: Color.black.opacity(0.45), radius: 24, x: 0, y: 12)
     }
 
+    private func roundIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(theme.secondary)
+            .frame(width: 26, height: 26)
+            .background(theme.raised, in: Circle())
+            .overlay(Circle().strokeBorder(theme.cardStroke, lineWidth: 1))
+    }
+
+    private func statusPill<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3.5)
+            .background(theme.raised, in: Capsule())
+            .overlay(Capsule().strokeBorder(theme.cardStroke, lineWidth: 1))
+    }
+
+    private func cardHeading(_ title: String) -> some View {
+        Text(isSignature ? title.uppercased() : title)
+            .font(.system(size: isSignature ? 10 : 12.5, weight: .semibold))
+            .tracking(isSignature ? 1.1 : 0)
+            .foregroundColor(isSignature ? theme.secondary : theme.primary)
+    }
+
     private func ancButton(_ title: String, icon: String, active: Bool) -> some View {
-        HStack(spacing: 5) {
+        let shape = RoundedRectangle(cornerRadius: isSignature ? 14 : 6.5, style: .continuous)
+        return HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 9.5, weight: .semibold))
             Text(title)
-                .font(.system(size: 11, weight: active ? .semibold : .regular))
+                .font(.system(size: 10, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
         }
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
-        .frame(height: 28)
-        .background(active ? theme.raised : Color.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(active ? Color.white.opacity(0.12) : Color.clear, lineWidth: 1))
+        .frame(height: 26)
+        .background(active ? theme.raised : Color.clear, in: shape)
+        .overlay(shape.strokeBorder(active ? Color.white.opacity(0.14) : (isSignature ? theme.cardStroke : Color.clear), lineWidth: 1))
         .foregroundColor(active ? theme.primary : theme.secondary)
     }
 
-    private func modeRow(_ name: String, sub: String, selected: Bool) -> some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(selected ? theme.accent : theme.secondary.opacity(0.3))
-                .frame(width: 6, height: 6)
+    private func modeRow(_ name: String, sub: String, icon: String, selected: Bool) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: icon)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundColor(selected ? theme.accentText : theme.secondary)
+                .frame(width: 24, height: 24)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(selected ? theme.accent.opacity(0.18) : theme.raised))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? theme.accent.opacity(0.35) : theme.cardStroke.opacity(0.5), lineWidth: 1))
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(name)
-                    .font(.system(size: 11, weight: selected ? .semibold : .regular))
-                    .foregroundColor(selected ? theme.primary : theme.secondary)
+                    .font(.system(size: 11, weight: selected ? .bold : .medium))
+                    .foregroundColor(selected ? theme.primary : theme.primary.opacity(0.85))
                 Text(sub)
-                    .font(.system(size: 9.5))
-                    .foregroundColor(theme.secondary.opacity(0.7))
+                    .font(.system(size: 9))
+                    .foregroundColor(theme.secondary)
+                    .lineLimit(1)
             }
             Spacer()
+            if selected {
+                Circle().fill(theme.accent).frame(width: 4.5, height: 4.5)
+            }
         }
         .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(selected ? theme.raised : Color.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? Color.white.opacity(0.10) : Color.clear, lineWidth: 1))
+        .padding(.vertical, 6)
+        .background(selected ? theme.raised : Color.clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(selected ? Color.white.opacity(0.12) : theme.cardStroke.opacity(0.4), lineWidth: 1))
     }
 
-    private func deviceChip(_ name: String, active: Bool, icon: String) -> some View {
-        HStack(spacing: 6) {
+    private func deviceRow(_ name: String, sub: String?, icon: String, playback: Bool) -> some View {
+        HStack(spacing: 9) {
             Image(systemName: icon)
-                .font(.system(size: 11))
-                .foregroundColor(active ? theme.accent : theme.secondary)
+                .font(.system(size: 12))
+                .foregroundColor(theme.primary)
+                .frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name)
-                    .font(.system(size: 10.5, weight: active ? .semibold : .regular))
-                    .foregroundColor(active ? theme.primary : theme.secondary)
-                Text(active ? "Active Output" : "Standby")
-                    .font(.system(size: 8.5))
-                    .foregroundColor(active ? Color(hex: 0x4cc38a) : theme.secondary.opacity(0.6))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(theme.primary)
+                if let sub = sub {
+                    Text(sub)
+                        .font(.system(size: 9.5))
+                        .foregroundColor(theme.accentText)
+                }
             }
             Spacer()
+            if playback {
+                Image(systemName: "speaker.wave.2.fill")
+                    .font(.system(size: 10))
+                    .foregroundColor(theme.accent)
+            }
+            Image(systemName: "ellipsis")
+                .font(.system(size: 10))
+                .foregroundColor(theme.secondary)
         }
-        .padding(8)
-        .frame(maxWidth: .infinity)
-        .background(active ? theme.raised : Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(active ? Color.white.opacity(0.12) : theme.cardStroke, lineWidth: 1))
+    }
+
+    private func eqPresetPill(_ name: String, active: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: isSignature ? 13 : 6, style: .continuous)
+        return Text(name)
+            .font(.system(size: 10, weight: .medium))
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 5)
+            .foregroundColor(active ? theme.primary : theme.secondary)
+            .background(active ? theme.raised : Color.black.opacity(0.28), in: shape)
+            .overlay(shape.strokeBorder(active ? Color.white.opacity(0.16) : (isSignature ? theme.cardStroke : Color.clear), lineWidth: 1))
     }
 }
 
-// MARK: - Menu Bar Quick Controls Popover
+// MARK: - Menu Bar Quick Controls Popover (Matches real QuickControlsView.swift)
 struct QuickControlsPopoverVisual: View {
     let theme: ShowcaseTheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Header
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 13) {
+            // Header with StatusChips(showsMode: false)
+            HStack(spacing: 12) {
                 Image(nsImage: hpImage)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 50, height: 50)
 
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text("WH-1000XM6")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 14.5, weight: .bold))
                         .foregroundColor(theme.primary)
-                    HStack(spacing: 4) {
-                        Circle().fill(Color(hex: 0x4cc38a)).frame(width: 5, height: 5)
-                        Text("Connected • 83%")
-                            .font(.system(size: 10.5))
-                            .foregroundColor(theme.secondary)
+
+                    HStack(spacing: 5) {
+                        HStack(spacing: 3) {
+                            Image(systemName: "bolt.fill")
+                                .font(.system(size: 8.5, weight: .semibold))
+                                .foregroundColor(theme.accent)
+                            Text("83%")
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundColor(theme.primary)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(theme.raised, in: Capsule())
+                        .overlay(Capsule().strokeBorder(theme.cardStroke, lineWidth: 1))
+
+                        Text("LDAC")
+                            .font(.system(size: 9.5, weight: .semibold))
+                            .foregroundColor(theme.primary)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(theme.raised, in: Capsule())
+                            .overlay(Capsule().strokeBorder(theme.cardStroke, lineWidth: 1))
                     }
                 }
-                Spacer()
-                Text("LDAC")
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundColor(theme.accentText)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(theme.raised, in: RoundedRectangle(cornerRadius: 4))
             }
 
-            Divider().background(theme.cardStroke)
+            // Segmented AmbientModeControl (fits cleanly on 1 line at 320pt)
+            HStack(spacing: 0) {
+                popoverBtn("Noise Canceling", icon: "waveform.badge.minus", active: true)
+                popoverBtn("Ambient", icon: "ear", active: false)
+                popoverBtn("Off", icon: "power", active: false)
+            }
+            .padding(2.5)
+            .background(Color.black.opacity(0.32), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(theme.cardStroke, lineWidth: 1))
 
-            // Noise Control
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Ambient Sound Control")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(theme.secondary)
-
-                HStack(spacing: 0) {
-                    popoverBtn("Noise Canceling", icon: "waveform.badge.minus", active: true)
-                    popoverBtn("Ambient", icon: "ear", active: false)
-                    popoverBtn("Off", icon: "power", active: false)
+            // Compact Grouped Card (Listening Mode, Equalizer, Playback)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: "film")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(theme.accent)
+                        .frame(width: 16)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Listening Mode")
+                            .font(.system(size: 10))
+                            .foregroundColor(theme.secondary)
+                        Text("Cinema")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(theme.primary)
+                    }
+                    Spacer()
+                    menuPill("Cinema")
                 }
-                .padding(2)
-                .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(theme.cardStroke, lineWidth: 1))
-            }
 
-            Divider().background(theme.cardStroke)
+                Divider().background(theme.cardStroke)
 
-            // Listening Mode
-            HStack {
-                Text("Listening Mode")
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.secondary)
-                Spacer()
-                Text("Cinema")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(theme.primary)
-            }
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Equalizer")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(theme.primary)
+                        Text("Disabled in Cinema")
+                            .font(.system(size: 9.5))
+                            .foregroundColor(theme.secondary)
+                    }
+                    Spacer()
+                    menuPill("Vocal")
+                }
+                .opacity(0.55)
 
-            // Audio Routing
-            HStack {
-                Text("Audio Routing")
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.secondary)
-                Spacer()
-                Text("MacBook Pro 16\"")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(theme.primary)
+                Divider().background(theme.cardStroke)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 9) {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(theme.accent)
+                            .frame(width: 16)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Playing on")
+                                .font(.system(size: 10))
+                                .foregroundColor(theme.secondary)
+                            Text("MacBook Pro")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(theme.primary)
+                        }
+                    }
+                    Text("Pin to this Mac")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(theme.primary)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 4)
+                        .background(theme.raised, in: Capsule())
+                        .overlay(Capsule().strokeBorder(theme.cardStroke, lineWidth: 1))
+                }
             }
+            .padding(11)
+            .background(theme.raised.opacity(0.45), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.cardStroke, lineWidth: 1))
 
             Divider().background(theme.cardStroke)
 
             // Footer
             HStack {
                 Text("Open Sony Hub")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(theme.accent)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(theme.accentText)
                 Spacer()
                 Text("Quit")
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.secondary.opacity(0.6))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(theme.secondary)
             }
         }
         .padding(14)
-        .frame(width: 300)
-        .background(theme.card)
+        .frame(width: 320)
+        .background(theme.background)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.cardStroke, lineWidth: 1))
-        .shadow(color: Color.black.opacity(0.4), radius: 18, x: 0, y: 8)
+        .shadow(color: Color.black.opacity(0.45), radius: 18, x: 0, y: 8)
+    }
+
+    private func menuPill(_ title: String) -> some View {
+        HStack(spacing: 6) {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(theme.primary)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 8.5, weight: .semibold))
+                .foregroundColor(theme.secondary)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(theme.raised, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.cardStroke, lineWidth: 1))
     }
 
     private func popoverBtn(_ title: String, icon: String, active: Bool) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 9.5))
-            Text(title).font(.system(size: 10.5, weight: active ? .semibold : .regular))
+            Image(systemName: icon).font(.system(size: 10, weight: .semibold))
+            Text(title)
+                .font(.system(size: 10.5, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
         }
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
-        .frame(height: 26)
-        .background(active ? theme.raised : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(active ? Color.white.opacity(0.12) : Color.clear, lineWidth: 1))
+        .frame(height: 27)
+        .background(active ? theme.raised : Color.clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(active ? Color.white.opacity(0.14) : Color.clear, lineWidth: 1))
         .foregroundColor(active ? theme.primary : theme.secondary)
     }
 }
@@ -768,9 +932,12 @@ struct ConnectionHUDNotchVisual: View {
                             Text("WH-1000XM6")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(theme.primary)
-                            Text("Noise Canceling Active • LDAC 96kHz")
-                                .font(.system(size: 10))
-                                .foregroundColor(theme.secondary)
+                            HStack(spacing: 4) {
+                                Circle().fill(Color.green).frame(width: 5, height: 5)
+                                Text("Connected • LDAC")
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundColor(theme.secondary)
+                            }
                         }
 
                         Spacer()
@@ -791,7 +958,7 @@ struct ConnectionHUDNotchVisual: View {
 
                     HStack(spacing: 6) {
                         hudBtn("Noise Canceling", icon: "waveform.badge.minus", active: true)
-                        hudBtn("Ambient Sound", icon: "ear", active: false)
+                        hudBtn("Ambient", icon: "ear", active: false)
                         hudBtn("Off", icon: "power", active: false)
                     }
                 }
@@ -850,9 +1017,15 @@ struct EqualizerFeatureVisual: View {
     let theme: ShowcaseTheme = .studioGraphite
 
     var body: some View {
+        let presets = [
+            "Off", "Custom", "Flat",
+            "Cinema", "BGM Focus", "Concert Hall",
+            "Voice & Speech", "Bass Boost", "Excited",
+            "Vocal", "Treble", "Warm"
+        ]
         HStack(alignment: .top, spacing: 24) {
-            // Equalizer Window
-            VStack(alignment: .leading, spacing: 14) {
+            // Equalizer Window Card (matches ContentView.equalizerCard)
+            VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     HStack(spacing: 6) {
                         Text("Equalizer")
@@ -866,27 +1039,55 @@ struct EqualizerFeatureVisual: View {
                             .foregroundColor(theme.secondary)
                     }
                     Spacer()
-                    Text("Custom")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(theme.accentText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(theme.raised, in: RoundedRectangle(cornerRadius: 5))
-                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(theme.cardStroke, lineWidth: 1))
+                    HStack(spacing: 4) {
+                        Image(systemName: "plus.circle")
+                        Text("Save Preset")
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(theme.accent)
                 }
 
-                FrequencyCurveVisual(bands: [9, 10, 8, 6, 6, 7, 8, 8, 9, 8], theme: theme)
+                FrequencyCurveVisual(bands: [8, 9, 7, 5, 5, 6, 7, 7, 8, 7], theme: theme)
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)], spacing: 7) {
+                    ForEach(presets, id: \.self) { name in
+                        let active = name == "Custom"
+                        Text(name)
+                            .font(.system(size: 11, weight: .medium))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .foregroundColor(active ? theme.primary : theme.secondary)
+                            .background(active ? theme.raised : Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(active ? Color.white.opacity(0.16) : Color.clear, lineWidth: 1))
+                    }
+                }
+
+                Divider().background(theme.cardStroke)
+
+                HStack {
+                    Text("Frequency Response")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundColor(theme.primary)
+                    Spacer()
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.counterclockwise")
+                        Text("Reset Flat")
+                    }
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundColor(theme.secondary)
+                }
 
                 HStack(spacing: 3) {
                     let labels = ["31", "63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
-                    let bands = [9, 10, 8, 6, 6, 7, 8, 8, 9, 8]
+                    let bands = [8, 9, 7, 5, 5, 6, 7, 7, 8, 7]
                     ForEach(0..<labels.count, id: \.self) { i in
                         StudioFaderVisual(label: labels[i], value: bands[i], theme: theme)
                     }
                 }
                 .padding(.vertical, 10)
                 .padding(.horizontal, 6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.35)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.cardStroke, lineWidth: 1)))
+                .background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.35)).overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(theme.cardStroke, lineWidth: 1)))
 
                 HStack(spacing: 10) {
                     HStack(spacing: 5) {
@@ -897,18 +1098,21 @@ struct EqualizerFeatureVisual: View {
 
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.45)).frame(height: 5)
-                        RoundedRectangle(cornerRadius: 3).fill(theme.accent).frame(width: 140, height: 5)
+                        RoundedRectangle(cornerRadius: 3).fill(theme.accent).frame(width: 155, height: 5)
                         RoundedRectangle(cornerRadius: 3).fill(theme.faderCapTop).frame(width: 14, height: 16)
                             .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
-                            .position(x: 140, y: 8)
+                            .position(x: 155, y: 8)
                     }
                     .frame(height: 16)
 
                     Text("+4").font(.system(size: 10.5, weight: .bold, design: .monospaced)).foregroundColor(theme.accentText)
                 }
+                .padding(.vertical, 8)
+                .padding(.horizontal, 10)
+                .background(RoundedRectangle(cornerRadius: 9).fill(Color.black.opacity(0.35)).overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(theme.cardStroke, lineWidth: 1)))
             }
             .padding(18)
-            .frame(width: 440)
+            .frame(width: 455)
             .background(theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.cardStroke, lineWidth: 1))
 
@@ -996,14 +1200,27 @@ struct ThemesShowcaseVisual: View {
                             .foregroundColor(theme.accentText)
                     }
                     Spacer()
-                    Text("LDAC 96kHz")
+                    Text("LDAC")
                         .font(.system(size: 9, weight: .medium, design: .monospaced))
                         .foregroundColor(theme.secondary)
                 }
 
-                // Calibrated Curve Visual
-                FrequencyCurveVisual(bands: eqBands, theme: theme)
+                // Calibrated Curve Visual (or bar VU meter in Sony Signature)
+                if theme == .signatureGold {
+                    HStack(alignment: .bottom, spacing: 4) {
+                        ForEach(eqBands.indices, id: \.self) { i in
+                            let norm = Double(eqBands[i]) / 12.0
+                            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                .fill(theme.accent.opacity(0.55 + 0.4 * norm))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: max(5, 5 + 29 * norm))
+                        }
+                    }
                     .frame(height: 38)
+                } else {
+                    FrequencyCurveVisual(bands: eqBands, theme: theme)
+                        .frame(height: 38)
+                }
 
                 // Precision Faders Rack
                 HStack(spacing: 3) {
@@ -1058,17 +1275,19 @@ struct ThemesShowcaseVisual: View {
     }
 
     private func modeSegment(title: String, icon: String, active: Bool, theme: ShowcaseTheme) -> some View {
-        HStack(spacing: 4) {
+        let shape = RoundedRectangle(cornerRadius: theme == .signatureGold ? 12 : 5, style: .continuous)
+        return HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.system(size: 9, weight: .semibold))
             Text(title)
                 .font(.system(size: 9.5, weight: active ? .semibold : .regular))
                 .lineLimit(1)
+                .minimumScaleFactor(0.72)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 24)
-        .background(active ? theme.raised : Color.clear, in: RoundedRectangle(cornerRadius: 5))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(active ? Color.white.opacity(0.12) : Color.clear, lineWidth: 0.8))
+        .background(active ? theme.raised : Color.clear, in: shape)
+        .overlay(shape.strokeBorder(active ? Color.white.opacity(0.12) : (theme == .signatureGold ? theme.cardStroke : Color.clear), lineWidth: 0.8))
         .foregroundColor(active ? theme.primary : theme.secondary)
     }
 }
