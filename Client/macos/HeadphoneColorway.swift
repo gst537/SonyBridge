@@ -1,6 +1,6 @@
 //
 //  HeadphoneColorway.swift
-//  Sony Hub
+//  SonyBridge
 //
 
 import SwiftUI

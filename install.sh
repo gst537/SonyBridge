@@ -1,8 +1,8 @@
 #!/bin/bash
 set -e
 
-# Sony Hub — One-Command Installer
-APP_NAME="Sony Hub"
+# SonyBridge — One-Command Installer
+APP_NAME="SonyBridge"
 INSTALL_PATH="/Applications/$APP_NAME.app"
 REPO="gst537/SonyBridge"
 
@@ -36,10 +36,12 @@ if [ "$CAN_BUILD_LOCAL" = true ] && [ "$1" != "--binary-only" ]; then
 
     echo "🚀 Installing to $INSTALL_PATH..."
     killall "SonyHeadphonesClient" 2>/dev/null || true
+    killall "Sony Hub" 2>/dev/null || true
     killall "XM6 Hub" 2>/dev/null || true
     killall "$APP_NAME" 2>/dev/null || true
     sleep 0.5
     rm -rf "$INSTALL_PATH"
+    rm -rf "/Applications/Sony Hub.app" 2>/dev/null || true
     rm -rf "/Applications/XM6 Hub.app" 2>/dev/null || true
     rm -rf "/Applications/SonyHeadphonesClient.app" 2>/dev/null || true
     cp -R "$SCRIPT_DIR/build/Release/$APP_NAME.app" "/Applications/"
@@ -75,15 +77,19 @@ if [ -n "$LATEST_URL" ]; then
     unzip -q -o "$TMP_DIR/app.zip" -d "$TMP_DIR"
     
     killall "SonyHeadphonesClient" 2>/dev/null || true
+    killall "Sony Hub" 2>/dev/null || true
     killall "XM6 Hub" 2>/dev/null || true
     killall "$APP_NAME" 2>/dev/null || true
     sleep 0.5
 
     rm -rf "$INSTALL_PATH"
+    rm -rf "/Applications/Sony Hub.app" 2>/dev/null || true
     rm -rf "/Applications/XM6 Hub.app" 2>/dev/null || true
     rm -rf "/Applications/SonyHeadphonesClient.app" 2>/dev/null || true
     if [ -d "$TMP_DIR/$APP_NAME.app" ]; then
         cp -R "$TMP_DIR/$APP_NAME.app" "/Applications/"
+    elif [ -d "$TMP_DIR/Sony Hub.app" ]; then
+        cp -R "$TMP_DIR/Sony Hub.app" "$INSTALL_PATH"
     elif [ -d "$TMP_DIR/XM6 Hub.app" ]; then
         cp -R "$TMP_DIR/XM6 Hub.app" "$INSTALL_PATH"
     fi

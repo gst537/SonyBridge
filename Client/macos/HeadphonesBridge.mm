@@ -87,7 +87,7 @@ static NSString *SHCNormalizedAddress(NSString *address) {
 - (void)onBluetoothDeviceConnected:(IOBluetoothUserNotification *)notification device:(IOBluetoothDevice *)device {
     if (!device) return;
     if (SHCLooksLikeSonyHeadset([device name]) && !self.connected) {
-        NSLog(@"[Sony Hub] Detected connected Sony headset: %@. Auto-connecting...", [device name]);
+        NSLog(@"[SonyBridge] Detected connected Sony headset: %@. Auto-connecting...", [device name]);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [[NSNotificationCenter defaultCenter] postNotificationName:@"XM6HubAutoConnectTriggered" object:nil];
         });

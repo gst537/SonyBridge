@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/hero-studio-graphite.png" alt="Sony Hub main window running in Midnight Blue theme" width="840" />
+<img src="docs/hero-studio-graphite.png" alt="SonyBridge main window running in Midnight Blue theme" width="840" />
 
-<h1>Sony Hub for macOS</h1>
+<h1>SonyBridge for macOS</h1>
 
 <p>
   Native SwiftUI menu bar and desktop controller for Sony wireless headphones and earbuds.<br />
@@ -22,10 +22,10 @@
 ---
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Sony Hub walkthrough across the Connection HUD, Menu Bar Quick Controls, and Main Console" width="760" />
+  <img src="docs/demo.gif" alt="SonyBridge walkthrough across the Connection HUD, Menu Bar Quick Controls, and Main Console" width="760" />
 </p>
 
-Sony Hub brings Sony Sound Connect hardware controls natively to macOS 12+ with zero background bloat. Connect over standard macOS Bluetooth, switch noise canceling modes with a global shortcut, dial in a hardware 10-band or 5-band EQ curve, toggle Sony V2 Listening Modes (`Background Music` and `Cinema`), or switch active multipoint playback devices straight from your menu bar.
+SonyBridge brings Sony Sound Connect hardware controls natively to macOS 12+ with zero background bloat. Connect over standard macOS Bluetooth, switch noise canceling modes with a global shortcut, dial in a hardware 10-band or 5-band EQ curve, toggle Sony V2 Listening Modes (`Background Music` and `Cinema`), or switch active multipoint playback devices straight from your menu bar.
 
 ---
 
@@ -33,7 +33,7 @@ Sony Hub brings Sony Sound Connect hardware controls natively to macOS 12+ with 
 
 ### One-command install
 
-Installs the latest release to `/Applications/Sony Hub.app` (or compiles locally from source if Xcode Command Line Tools are available):
+Installs the latest release to `/Applications/SonyBridge.app` (or compiles locally from source if Xcode Command Line Tools are available):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh | bash
@@ -60,7 +60,7 @@ cd SonyBridge
 </p>
 
 - **Top-center pill banner** docks cleanly beneath the MacBook notch or top screen edge whenever headphones connect (`ConnectionHUDController`).
-- **Hover expansion** reveals **Noise Canceling**, **Ambient**, and **Off** quick toggles, battery status, active **Listening Mode** (or Bluetooth codec), a dismiss button, and a direct **Open Sony Hub** action.
+- **Hover expansion** reveals **Noise Canceling**, **Ambient**, and **Off** quick toggles, battery status, active **Listening Mode** (or Bluetooth codec), a dismiss button, and a direct **Open SonyBridge** action.
 - **Auto-dismissal** after 4.5 seconds (or 2.2 seconds after leaving hover), with an on/off toggle and **Preview Banner** button in Settings.
 
 ### Menu Bar Quick Controls
@@ -142,7 +142,7 @@ Device capabilities (10-band vs. 5-band EQ, V2 Listening Modes, 20-step Ambient 
 
 ## Keyboard Shortcuts
 
-Global Carbon hotkeys work anywhere in macOS while Sony Hub is running:
+Global Carbon hotkeys work anywhere in macOS while SonyBridge is running:
 
 | Shortcut | Action |
 | --- | --- |
@@ -154,57 +154,26 @@ Global Carbon hotkeys work anywhere in macOS while Sony Hub is running:
 
 ## Architecture
 
-Sony Hub isolates raw Bluetooth packet framing in portable C++, bridges safely to macOS Bluetooth in Objective-C++, and drives all UI surfaces from one reactive SwiftUI store:
-
 ```mermaid
-flowchart TB
-    subgraph UI["macOS UI & Global Surfaces (SwiftUI + AppKit)"]
-        CW["ContentView<br/>Main Console"]
-        QC["QuickControlsPanel<br/>Menu Bar Popover (Full Screen Safe)"]
-        HUD["ConnectionHUDController<br/>Notch Banner NSPanel"]
-        HK["GlobalHotkeyManager<br/>Carbon Hotkeys"]
-    end
+flowchart LR
+    UI["SwiftUI + AppKit<br/>Window, Menu Bar Panel, Notch HUD"]
+    Model["HeadphonesModel<br/>Reactive State & Debounce"]
+    Bridge["HeadphonesBridge (.mm)<br/>Serial Queue & IOBluetooth RFCOMM"]
+    Core["Headphones (.cpp)<br/>Sony V1/V2 Protocol Codec"]
+    BT(["Sony Headset"])
 
-    subgraph State["Reactive State & Serial Bridge"]
-        HM["HeadphonesModel<br/>ObservableObject + Debounce"]
-        HB["HeadphonesBridge.mm<br/>Serial Command Queue & Reconnect"]
-        BT["MacOSBluetoothConnector.mm<br/>IOBluetoothRFCOMMChannel Framing"]
-    end
-
-    subgraph Core["Portable C++ Sony Protocol Engine"]
-        HP["Headphones.cpp + Constants.h<br/>V1/V2 Codec, EQ, Listening Mode (0xE6/0xE7/0xE8), Multipoint"]
-    end
-
-    HW(["Sony Headphones / Earbuds<br/>Classic Bluetooth RFCOMM"])
-
-    CW & QC & HUD & HK --> HM
-    HM <--> HB
-    HB <--> BT
-    HB <--> HP
-    BT <--> HW
+    UI <--> Model
+    Model <--> Bridge
+    Bridge <--> Core
+    Core <--> BT
 ```
 
-```mermaid
-sequenceDiagram
-    participant UI as SwiftUI View / Hotkey
-    participant Model as HeadphonesModel
-    participant Bridge as HeadphonesBridge (.mm)
-    participant Core as Headphones (.cpp)
-    participant BT as Sony Headset (RFCOMM)
-
-    UI->>Model: Change ANC / EQ / Listening Mode
-    Model->>Bridge: Enqueue command on serial queue
-    Bridge->>Core: Encode Sony V1/V2 frame
-    Core->>BT: Send RFCOMM packet (escaped + checksum)
-    alt ACK received
-        BT-->>Core: Return/Notify state frame
-        Core-->>Bridge: Update capability & state fields
-        Bridge-->>Model: Publish synced state on main thread
-    else Channel dropped / error
-        Bridge->>BT: Tear down & reopen RFCOMM + re-probe capabilities
-        Bridge-->>Model: Roll back UI if rejected or disconnected
-    end
-```
+| Layer | Responsibility | Key Files |
+| --- | --- | --- |
+| **UI & Surfaces** | Main window, Full Screen-safe menu bar `NSPanel`, Notch HUD, global hotkeys | `ContentView.swift`, `MenuBarController.swift`, `QuickControlsView.swift`, `ConnectionHUDView.swift` |
+| **App State** | Observable device state, presets, colorways, command debouncing | `HeadphonesModel.swift`, `HeadphoneColorway.swift`, `Theme.swift` |
+| **macOS Bluetooth Bridge** | Serial command queue, automatic RFCOMM reconnect, `IOBluetooth` framing | `HeadphonesBridge.mm`, `MacOSBluetoothConnector.mm` |
+| **Protocol Engine** | Portable C++ V1/V2 packet encoding, capability probe, Listening Mode (`0xE6/0xE7/0xE8`) | `Client/Headphones.cpp`, `Client/Constants.h` |
 
 ---
 

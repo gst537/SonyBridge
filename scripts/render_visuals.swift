@@ -822,7 +822,7 @@ struct QuickControlsPopoverVisual: View {
 
             // Footer
             HStack {
-                Text("Open Sony Hub")
+                Text("Open SonyBridge")
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundColor(theme.accentText)
                 Spacer()
@@ -1304,7 +1304,7 @@ struct SocialPreviewVisual: View {
                 // Left: Value Proposition & Compact HUD
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Sony Hub")
+                        Text("SonyBridge")
                             .font(.system(size: 48, weight: .bold))
                             .foregroundColor(theme.primary)
                         Text("Studio audio craft and native macOS companion for Sony headphones.")

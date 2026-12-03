@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea or enhancement for XM6 Hub
+about: Suggest an idea or enhancement for SonyBridge
 title: "[FEAT] "
 labels: ["enhancement"]
 assignees: ''

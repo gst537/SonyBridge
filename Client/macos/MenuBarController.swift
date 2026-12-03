@@ -362,10 +362,10 @@ private final class QuickControlsPanel: NSPanel {
         if let device = device {
             let name = device.name.isEmpty ? device.address : device.name
             let batt = model.batteryLevel >= 0 ? " · \(model.batteryLevel)%" : ""
-            statusItem.button?.toolTip = "\(model.deviceName.isEmpty ? "Sony Hub" : model.deviceName)\(batt) · \(modeDesc) [Playing on \(name)]"
+            statusItem.button?.toolTip = "\(model.deviceName.isEmpty ? "SonyBridge" : model.deviceName)\(batt) · \(modeDesc) [Playing on \(name)]"
         } else {
             let batt = model.batteryLevel >= 0 ? " · \(model.batteryLevel)%" : ""
-            statusItem.button?.toolTip = model.connected ? "\(model.deviceName)\(batt) · \(modeDesc)" : "Sony Hub (Disconnected)"
+            statusItem.button?.toolTip = model.connected ? "\(model.deviceName)\(batt) · \(modeDesc)" : "SonyBridge (Disconnected)"
         }
     }
 
@@ -429,8 +429,8 @@ private final class QuickControlsPanel: NSPanel {
             menu.addItem(connect)
         }
         menu.addItem(.separator())
-        menu.addItem(actionItem("Open Sony Hub", #selector(openWindow)))
-        menu.addItem(actionItem("Quit Sony Hub", #selector(quit), key: "q"))
+        menu.addItem(actionItem("Open SonyBridge", #selector(openWindow)))
+        menu.addItem(actionItem("Quit SonyBridge", #selector(quit), key: "q"))
     }
 
     @objc private func pinToThisMac() { model.pinPlaybackToThisMac() }

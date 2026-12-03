@@ -17,7 +17,7 @@ A clear and concise description of what the bug is.
 **macOS Environment**
 - macOS Version: [e.g. macOS 14.4 Sonoma, macOS 15.0 Sequoia]
 - Mac Model: [e.g. M1 MacBook Air, M3 Pro MacBook Pro, Intel Mac]
-- XM6 Hub Version: [e.g. 1.0.0]
+- SonyBridge Version: [e.g. 1.1.0]
 
 **To Reproduce**
 Steps to reproduce the behavior:

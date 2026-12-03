@@ -9,9 +9,9 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Sony Hub</string>
+	<string>SonyBridge</string>
 	<key>CFBundleDisplayName</key>
-	<string>Sony Hub</string>
+	<string>SonyBridge</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

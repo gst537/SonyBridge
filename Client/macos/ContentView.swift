@@ -153,7 +153,7 @@ struct ContentView: View {
                     roundIcon("ellipsis", size: 15)
                 }
                 .buttonStyle(PlainButtonStyle())
-                .accessibilityLabel("About Sony Hub and Device Information")
+                .accessibilityLabel("About SonyBridge and Device Information")
                 .popover(isPresented: $showAbout, arrowEdge: .bottom) { aboutView }
                 Button(action: model.disconnect) {
                     roundIcon("power", size: 14)
