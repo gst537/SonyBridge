@@ -345,9 +345,11 @@ private final class QuickControlsPanel: NSPanel {
     }
 
     private func updateIcon() {
-        let base = model.playbackPinnedToThisMac ? "headphones.circle.fill" : "headphones"
         let device = model.playbackDevice
-        statusItem.button?.image = Self.icon(base: base, accessory: device.map(playbackSymbol(for:)))
+        statusItem.button?.image = Self.icon(
+            baseImage: SonyHubBrandMark.menuBarImage(pinned: model.playbackPinnedToThisMac),
+            accessory: device.map(playbackSymbol(for:))
+        )
         statusItem.button?.appearsDisabled = !model.connected
         // Keep menu bar item compact (battery details are displayed in the dropdown panel)
         statusItem.button?.title = ""
@@ -369,16 +371,12 @@ private final class QuickControlsPanel: NSPanel {
         }
     }
 
-    // Draws the headphones symbol with an optional second symbol beside it, as one template image.
-    private static func icon(base: String, accessory: String?) -> NSImage? {
-        let baseConfig = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+    // Draws the Sony Hub Acoustic Bridge mark with an optional device symbol beside it, as one template image.
+    private static func icon(baseImage: NSImage, accessory: String?) -> NSImage {
         let accessoryConfig = NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
-        guard let baseImage = NSImage(systemSymbolName: base, accessibilityDescription: "Sony Hub")?
-            .withSymbolConfiguration(baseConfig) else { return nil }
         guard let accessory = accessory,
               let accessoryImage = NSImage(systemSymbolName: accessory, accessibilityDescription: nil)?
                 .withSymbolConfiguration(accessoryConfig) else {
-            baseImage.isTemplate = true
             return baseImage
         }
         let spacing: CGFloat = 2

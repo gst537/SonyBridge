@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/hero-studio-graphite.png" alt="Sony Hub main window running in Midnight Blue theme" width="840" />
+<img src="docs/app-icon.png" alt="Sony Hub app icon" width="76" height="76" />
 
 <h1>Sony Hub for macOS</h1>
 
@@ -16,6 +16,10 @@
   <a href="#keyboard-shortcuts">Shortcuts</a> &nbsp;&middot;&nbsp;
   <a href="#build--test">Build &amp; Test</a>
 </p>
+
+<br />
+
+<img src="docs/hero-studio-graphite.png" alt="Sony Hub main window running in Midnight Blue theme" width="840" />
 
 </div>
 

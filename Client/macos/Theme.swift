@@ -712,3 +712,95 @@ extension Color {
                   blue: Double(hex & 0xFF) / 255)
     }
 }
+
+/// Shared Acoustic Bridge brand mark rendered across the menu bar, disconnected hero, and About popover.
+enum SonyHubBrandMark {
+    static func menuBarImage(pinned: Bool) -> NSImage {
+        let size = NSSize(width: 17, height: 15)
+        let image = NSImage(size: size, flipped: false) { rect in
+            if pinned {
+                NSColor.black.withAlphaComponent(0.22).setFill()
+                NSBezierPath(roundedRect: rect.insetBy(dx: 0.2, dy: 0.2), xRadius: 3.5, yRadius: 3.5).fill()
+            }
+
+            // Scaled from the 440x461 Acoustic Bridge bounding box into 17x15 AppKit coords (y=0 bottom).
+            let arch = NSBezierPath()
+            arch.lineWidth = 1.65
+            arch.lineCapStyle = .round
+            arch.move(to: NSPoint(x: 3.1, y: 7.4))
+            arch.curve(to: NSPoint(x: 8.5, y: 13.4),
+                       controlPoint1: NSPoint(x: 3.1, y: 11.7),
+                       controlPoint2: NSPoint(x: 5.4, y: 13.4))
+            arch.curve(to: NSPoint(x: 13.9, y: 7.4),
+                       controlPoint1: NSPoint(x: 11.6, y: 13.4),
+                       controlPoint2: NSPoint(x: 13.9, y: 11.7))
+            NSColor.black.setStroke()
+            arch.stroke()
+
+            // Outer acoustic cup pillars
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 2.0, y: 1.8, width: 2.3, height: 6.8), xRadius: 1.15, yRadius: 1.15).fill()
+            NSBezierPath(roundedRect: NSRect(x: 12.7, y: 1.8, width: 2.3, height: 6.8), xRadius: 1.15, yRadius: 1.15).fill()
+
+            // Three center equalizer bars (alpha steps preserve hierarchy in macOS template tinting)
+            NSColor.black.withAlphaComponent(0.55).setFill()
+            NSBezierPath(roundedRect: NSRect(x: 5.6, y: 3.5, width: 1.35, height: 3.4), xRadius: 0.675, yRadius: 0.675).fill()
+            NSBezierPath(roundedRect: NSRect(x: 10.05, y: 3.8, width: 1.35, height: 2.8), xRadius: 0.675, yRadius: 0.675).fill()
+
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 7.825, y: 2.2, width: 1.35, height: 6.0), xRadius: 0.675, yRadius: 0.675).fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Sony Hub"
+        return image
+    }
+}
+
+struct AcousticBridgeMark: View {
+    var primaryColor: Color = .primary
+    var secondaryColor: Color = .secondary
+    var accentColor: Color = .accentColor
+
+    var body: some View {
+        Canvas { context, size in
+            let s = min(size.width, size.height)
+            let ox = (size.width - s) / 2
+            let oy = (size.height - s) / 2
+            func pt(_ nx: CGFloat, _ ny: CGFloat) -> CGPoint {
+                CGPoint(x: ox + nx * s, y: oy + ny * s)
+            }
+            func rect(_ nx: CGFloat, _ ny: CGFloat, _ nw: CGFloat, _ nh: CGFloat) -> CGRect {
+                CGRect(x: ox + nx * s, y: oy + ny * s, width: nw * s, height: nh * s)
+            }
+
+            var arch = Path()
+            arch.move(to: pt(0.21, 0.48))
+            arch.addCurve(to: pt(0.50, 0.14),
+                          control1: pt(0.21, 0.24),
+                          control2: pt(0.32, 0.14))
+            arch.addCurve(to: pt(0.79, 0.48),
+                          control1: pt(0.68, 0.14),
+                          control2: pt(0.79, 0.24))
+            context.stroke(arch,
+                           with: .color(primaryColor),
+                           style: StrokeStyle(lineWidth: max(2, s * 0.068), lineCap: .round))
+
+            let cupW: CGFloat = 0.145
+            let cupR = cupW * s * 0.5
+            context.fill(Path(roundedRect: rect(0.138, 0.45, cupW, 0.43), cornerRadius: cupR),
+                         with: .color(primaryColor))
+            context.fill(Path(roundedRect: rect(0.717, 0.45, cupW, 0.43), cornerRadius: cupR),
+                         with: .color(primaryColor))
+
+            let barW: CGFloat = 0.068
+            let barR = barW * s * 0.5
+            context.fill(Path(roundedRect: rect(0.362, 0.55, barW, 0.21), cornerRadius: barR),
+                         with: .color(secondaryColor))
+            context.fill(Path(roundedRect: rect(0.466, 0.46, barW, 0.39), cornerRadius: barR),
+                         with: .color(accentColor))
+            context.fill(Path(roundedRect: rect(0.570, 0.58, barW, 0.17), cornerRadius: barR),
+                         with: .color(secondaryColor))
+        }
+    }
+}

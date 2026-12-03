@@ -41,9 +41,12 @@ struct QuickControlsView: View {
 
     private var disconnectedContent: some View {
         VStack(spacing: 12) {
-            Image(systemName: "headphones")
-                .font(.system(size: 34, weight: .thin))
-                .foregroundColor(palette.secondary)
+            AcousticBridgeMark(
+                primaryColor: palette.primary.opacity(0.85),
+                secondaryColor: palette.secondary.opacity(0.65),
+                accentColor: palette.accent
+            )
+            .frame(width: 36, height: 36)
             Text("No headphones connected")
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(palette.secondary)

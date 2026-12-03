@@ -52,9 +52,18 @@ struct ContentView: View {
             let isPhoneControl = model.errorMessage?.contains("Sound Connect") == true
             ZStack {
                 HeroBackdrop()
-                Image(systemName: isPhoneControl ? "iphone.and.arrow.forward" : "headphones")
-                    .font(.system(size: isPhoneControl ? 52 : 64, weight: .thin))
-                    .foregroundColor(isPhoneControl ? palette.accent : palette.secondary)
+                if isPhoneControl {
+                    Image(systemName: "iphone.and.arrow.forward")
+                        .font(.system(size: 52, weight: .thin))
+                        .foregroundColor(palette.accent)
+                } else {
+                    AcousticBridgeMark(
+                        primaryColor: palette.primary.opacity(0.85),
+                        secondaryColor: palette.secondary.opacity(0.65),
+                        accentColor: palette.accent
+                    )
+                    .frame(width: 68, height: 68)
+                }
             }
             .frame(height: 150)
 
@@ -907,9 +916,17 @@ struct ContentView: View {
                 }
             }
             Divider().background(palette.cardStroke).padding(.vertical, 10)
-            Text("Sony Hub · not affiliated with Sony")
-                .font(.system(size: 10))
-                .foregroundColor(palette.secondary.opacity(0.7))
+            HStack(spacing: 8) {
+                if let appIcon = NSApp.applicationIconImage {
+                    Image(nsImage: appIcon)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 20, height: 20)
+                }
+                Text("Sony Hub · not affiliated with Sony")
+                    .font(.system(size: 10))
+                    .foregroundColor(palette.secondary.opacity(0.7))
+            }
         }
         .padding(18)
         .frame(width: 290)
