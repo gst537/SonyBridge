@@ -2,10 +2,10 @@
 set -eu
 
 client_dir=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
-test_binary="${TMPDIR:-/tmp}/sonybridge-xm4-protocol-tests"
-conformance_binary="${TMPDIR:-/tmp}/sonybridge-protocol-conformance-tests"
-metamorphic_binary="${TMPDIR:-/tmp}/sonybridge-metamorphic-protocol-tests"
-mac_connector_binary="${TMPDIR:-/tmp}/sonybridge-mac-connector-buffer-tests"
+test_binary="${TMPDIR:-/tmp}/sonyhub-xm4-protocol-tests"
+conformance_binary="${TMPDIR:-/tmp}/sonyhub-protocol-conformance-tests"
+metamorphic_binary="${TMPDIR:-/tmp}/sonyhub-metamorphic-protocol-tests"
+mac_connector_binary="${TMPDIR:-/tmp}/sonyhub-mac-connector-buffer-tests"
 
 clang++ -std=c++20 -pthread -I"$client_dir" \
     "$client_dir/tests/HeadphonesProtocolTests.cpp" \

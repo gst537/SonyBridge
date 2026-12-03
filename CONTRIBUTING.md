@@ -1,6 +1,6 @@
-# Contributing to SonyBridge
+# Contributing to Sony Hub
 
-Thank you for your interest in contributing to **SonyBridge**! We welcome bug fixes, UI improvements, hardware protocol documentation, and support for additional Sony headsets.
+Thank you for your interest in contributing to **Sony Hub**! We welcome bug fixes, UI improvements, hardware protocol documentation, and support for additional Sony headsets.
 
 ---
 
@@ -18,7 +18,7 @@ open Client/macos/SonyHeadphonesClient.xcodeproj
 ```
 Select the `SonyHeadphonesClient` scheme and press **⌘ + R** to run.
 
-Alternatively, build and install to `/Applications/SonyBridge.app` from the command line:
+Alternatively, build and install to `/Applications/Sony Hub.app` from the command line:
 ```bash
 ./install.sh
 ```

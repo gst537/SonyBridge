@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/hero-studio-graphite.png" alt="SonyBridge main window running in Midnight Blue theme" width="840" />
+<img src="docs/hero-studio-graphite.png" alt="Sony Hub main window running in Midnight Blue theme" width="840" />
 
-<h1>SonyBridge for macOS</h1>
+<h1>Sony Hub for macOS</h1>
 
 <p>
   Native SwiftUI menu bar and desktop controller for Sony wireless headphones and earbuds.<br />
@@ -22,10 +22,10 @@
 ---
 
 <p align="center">
-  <img src="docs/demo.gif" alt="SonyBridge walkthrough across the Connection HUD, Menu Bar Quick Controls, and Main Console" width="760" />
+  <img src="docs/demo.gif" alt="Sony Hub walkthrough across the Connection HUD, Menu Bar Quick Controls, and Main Console" width="760" />
 </p>
 
-SonyBridge brings Sony Sound Connect hardware controls natively to macOS 12+ with zero background bloat. Connect over standard macOS Bluetooth, switch noise canceling modes with a global shortcut, dial in a hardware 10-band or 5-band EQ curve, toggle Sony V2 Listening Modes (`Background Music` and `Cinema`), or switch active multipoint playback devices straight from your menu bar.
+Sony Hub brings Sony Sound Connect hardware controls natively to macOS 12+ with zero background bloat. Connect over standard macOS Bluetooth, switch noise canceling modes with a global shortcut, dial in a hardware 10-band or 5-band EQ curve, toggle Sony V2 Listening Modes (`Background Music` and `Cinema`), or switch active multipoint playback devices straight from your menu bar.
 
 ---
 
@@ -33,17 +33,17 @@ SonyBridge brings Sony Sound Connect hardware controls natively to macOS 12+ wit
 
 ### One-command install
 
-Installs the latest release to `/Applications/SonyBridge.app` (or compiles locally from source if Xcode Command Line Tools are available):
+Installs the latest release to `/Applications/Sony Hub.app` (or compiles locally from source if Xcode Command Line Tools are available):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/gst537/SonyHub/main/install.sh | bash
 ```
 
 ### Build from source
 
 ```bash
-git clone https://github.com/gst537/SonyBridge.git
-cd SonyBridge
+git clone https://github.com/gst537/SonyHub.git
+cd SonyHub
 ./install.sh
 ```
 
@@ -60,7 +60,7 @@ cd SonyBridge
 </p>
 
 - **Top-center pill banner** docks cleanly beneath the MacBook notch or top screen edge whenever headphones connect (`ConnectionHUDController`).
-- **Hover expansion** reveals **Noise Canceling**, **Ambient**, and **Off** quick toggles, battery status, active **Listening Mode** (or Bluetooth codec), a dismiss button, and a direct **Open SonyBridge** action.
+- **Hover expansion** reveals **Noise Canceling**, **Ambient**, and **Off** quick toggles, battery status, active **Listening Mode** (or Bluetooth codec), a dismiss button, and a direct **Open Sony Hub** action.
 - **Auto-dismissal** after 4.5 seconds (or 2.2 seconds after leaving hover), with an on/off toggle and **Preview Banner** button in Settings.
 
 ### Menu Bar Quick Controls
@@ -142,7 +142,7 @@ Device capabilities (10-band vs. 5-band EQ, V2 Listening Modes, 20-step Ambient 
 
 ## Keyboard Shortcuts
 
-Global Carbon hotkeys work anywhere in macOS while SonyBridge is running:
+Global Carbon hotkeys work anywhere in macOS while Sony Hub is running:
 
 | Shortcut | Action |
 | --- | --- |
@@ -204,5 +204,5 @@ xcodebuild -project Client/macos/SonyHeadphonesClient.xcodeproj \
 
 Released under the [MIT License](LICENSE).
 
-- Core C++ Sony RFCOMM protocol implementation derived from [SonyHeadphonesClient](https://github.com/Plutoberth/SonyHeadphonesClient) by Nir Harel, Mor Gal, Sem Visscher, `jimzrt`, `guilhermealbm`, and contributors.
+- Built on top of the open-source Sony V1/V2 Bluetooth protocol work from [SonyHeadphonesClient](https://github.com/Plutoberth/SonyHeadphonesClient) (Nir Harel, Mor Gal, Sem Visscher, `jimzrt`, `guilhermealbm`) and [SonyBridge](https://github.com/AmitRajput-Dev/SonyBridge), and extended for macOS with V2 Hardware Listening Modes (`0xE6/0xE7/0xE8`), Full Screen Spaces `NSPanel` Quick Controls, Connection Notch HUD, 81 official colorway finishes, global Carbon hotkeys, custom saved EQ profiles, dictation Speak-to-Chat protection, and non-blocking `IOBluetooth` launch.
 - Sony, WH-1000XM6, WF-1000XM6, LinkBuds, Clear Bass, DSEE, and 360 Spatial Sound are trademarks of Sony Corporation. This project is an independent open-source utility and is not affiliated with Sony.

@@ -280,18 +280,18 @@ struct QuickControlsView: View {
     private var footer: some View {
         HStack {
             Button(action: openWindow) {
-                Text("Open SonyBridge")
+                Text("Open Sony Hub")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(palette.accentText)
             }
-            .accessibilityLabel("Open full SonyBridge window")
+            .accessibilityLabel("Open full Sony Hub window")
             Spacer()
             Button(action: quit) {
                 Text("Quit")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(palette.secondary)
             }
-            .accessibilityLabel("Quit SonyBridge")
+            .accessibilityLabel("Quit Sony Hub")
         }
         .buttonStyle(PlainButtonStyle())
     }

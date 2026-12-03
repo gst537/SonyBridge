@@ -1,5 +1,5 @@
 ---
-name: SonyBridge
+name: Sony Hub
 description: Precision native macOS audio companion for Sony headphones (WH-1000XM6, XM5, XM4, LinkBuds) featuring Midnight Blue, Native Glass, and Sony Signature aesthetics.
 colors:
   primary: "#38bdf8"
@@ -45,7 +45,7 @@ spacing:
 
 ## Overview
 
-SonyBridge is an unobtrusive, high-craft macOS menu-bar utility designed for Sony headphones. The visual architecture matches physical audio equipment with Apple Human Interface Guidelines: tactile controls, clean visual feedback, dark studio contrast, and responsive feedback without visual clutter.
+Sony Hub is an unobtrusive, high-craft macOS menu-bar utility designed for Sony headphones. The visual architecture matches physical audio equipment with Apple Human Interface Guidelines: tactile controls, clean visual feedback, dark studio contrast, and responsive feedback without visual clutter.
 
 The app supports three distinct themes:
 1. **Midnight Blue (`.refinedDark`)**: The default theme, tailored to the Midnight Blue WH-1000XM6 finish with deep navy gradients, cobalt active states, and electric sky blue accents.

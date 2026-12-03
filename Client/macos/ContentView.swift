@@ -153,7 +153,7 @@ struct ContentView: View {
                     roundIcon("ellipsis", size: 15)
                 }
                 .buttonStyle(PlainButtonStyle())
-                .accessibilityLabel("About SonyBridge and Device Information")
+                .accessibilityLabel("About Sony Hub and Device Information")
                 .popover(isPresented: $showAbout, arrowEdge: .bottom) { aboutView }
                 Button(action: model.disconnect) {
                     roundIcon("power", size: 14)
@@ -907,7 +907,7 @@ struct ContentView: View {
                 }
             }
             Divider().background(palette.cardStroke).padding(.vertical, 10)
-            Text("SonyBridge · not affiliated with Sony")
+            Text("Sony Hub · not affiliated with Sony")
                 .font(.system(size: 10))
                 .foregroundColor(palette.secondary.opacity(0.7))
         }

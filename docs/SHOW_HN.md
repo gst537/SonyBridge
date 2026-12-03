@@ -1,14 +1,14 @@
 # Show HN Submission Draft
 
 ### Title:
-`Show HN: SonyBridge – Native macOS controller for Sony WH/WF/LinkBuds headphones`
+`Show HN: Sony Hub – Native macOS controller for Sony WH/WF/LinkBuds headphones`
 
 ### URL:
-`https://github.com/gst537/SonyBridge`
+`https://github.com/gst537/SonyHub`
 
 ### First Comment:
 ```markdown
-Hi HN, I built SonyBridge, an open-source native macOS controller (SwiftUI + Objective-C++ + C++) for Sony wireless headphones and earbuds (WH-1000XM2–XM6, CH/ULT/XB series, WF-1000XM4–XM6, and LinkBuds).
+Hi HN, I built Sony Hub, an open-source native macOS controller (SwiftUI + Objective-C++ + C++) for Sony wireless headphones and earbuds (WH-1000XM2–XM6, CH/ULT/XB series, WF-1000XM4–XM6, and LinkBuds).
 
 ### Why
 Sony Sound Connect only ships on iOS and Android. On macOS, switching noise canceling modes, tweaking hardware EQ curves, toggling Sony V2 Listening Modes (Background Music / Cinema), or managing multipoint playback meant unlocking a phone.
@@ -22,7 +22,7 @@ Sony Sound Connect only ships on iOS and Android. On macOS, switching noise canc
 ### Try it / Build from source
 One command install (or download the Universal macOS `.zip` from Releases):
 ```bash
-curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/gst537/SonyHub/main/install.sh | bash
 ```
 Offline C++ protocol, golden conformance, metamorphic, and receive-buffer tests run without hardware via:
 ```bash

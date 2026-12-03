@@ -50,13 +50,13 @@
 
     if (!self.windowConfigured) {
         self.windowConfigured = YES;
-        if (![window setFrameUsingName:@"SonyBridgeMain"]) {
+        if (![window setFrameUsingName:@"SonyHubMain"]) {
             NSScreen *screen = window.screen ?: [NSScreen mainScreen];
             CGFloat visibleHeight = screen ? (NSHeight(screen.visibleFrame) - 60) : 800;
             [window setContentSize:NSMakeSize(420, MIN(820, MAX(520, visibleHeight)))];
             [window center];
         }
-        window.frameAutosaveName = @"SonyBridgeMain";
+        window.frameAutosaveName = @"SonyHubMain";
     }
 }
 

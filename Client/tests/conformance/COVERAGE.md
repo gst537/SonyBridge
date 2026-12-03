@@ -1,6 +1,6 @@
 # XM4 v1 conformance coverage
 
-The target contract is the Sony MDR v1 community specification at the revisions pinned in `PROVENANCE.md`. “MUST” here means required for SonyBridge's supported XM4 feature set, not a claim about Sony's unpublished full protocol.
+The target contract is the Sony MDR v1 community specification at the revisions pinned in `PROVENANCE.md`. “MUST” here means required for Sony Hub's supported XM4 feature set, not a claim about Sony's unpublished full protocol.
 
 | Section | MUST | SHOULD | Tested | Passing | Divergent | Score |
 |---|---:|---:|---:|---:|---:|---:|

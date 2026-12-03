@@ -56,7 +56,7 @@ static NSString *SHCNormalizedAddress(NSString *address) {
     if ((self = [super init])) {
         _bt = std::make_unique<BluetoothWrapper>(std::make_unique<MacOSBluetoothConnector>());
         _initialized = false;
-        _cmdQueue = dispatch_queue_create("com.sonybridge.commands", DISPATCH_QUEUE_SERIAL);
+        _cmdQueue = dispatch_queue_create("com.sonyhub.commands", DISPATCH_QUEUE_SERIAL);
         // Register IOBluetooth connect notifications on a dedicated runloop thread so
         // IOBluetoothCoreBluetoothCoordinator's TCC / XPC handshake can never stall the main thread.
         __weak HeadphonesBridge *weakSelf = self;
@@ -87,7 +87,7 @@ static NSString *SHCNormalizedAddress(NSString *address) {
 - (void)onBluetoothDeviceConnected:(IOBluetoothUserNotification *)notification device:(IOBluetoothDevice *)device {
     if (!device) return;
     if (SHCLooksLikeSonyHeadset([device name]) && !self.connected) {
-        NSLog(@"[SonyBridge] Detected connected Sony headset: %@. Auto-connecting...", [device name]);
+        NSLog(@"[Sony Hub] Detected connected Sony headset: %@. Auto-connecting...", [device name]);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             [[NSNotificationCenter defaultCenter] postNotificationName:@"XM6HubAutoConnectTriggered" object:nil];
         });

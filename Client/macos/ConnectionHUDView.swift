@@ -173,7 +173,7 @@ struct ConnectionHUDView: View {
 
                 Button(action: { onDismiss?(); onOpenWindow?() }) {
                     HStack(spacing: 3) {
-                        Text("Open SonyBridge")
+                        Text("Open Sony Hub")
                         Image(systemName: "arrow.up.right")
                     }
                     .font(.system(size: 10.5, weight: .semibold))

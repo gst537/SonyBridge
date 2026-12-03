@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea or enhancement for SonyBridge
+about: Suggest an idea or enhancement for Sony Hub
 title: "[FEAT] "
 labels: ["enhancement"]
 assignees: ''
