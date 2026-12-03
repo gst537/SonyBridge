@@ -6,6 +6,15 @@ on:
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to package and upload (e.g. v1.1.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -16,14 +25,13 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app || true
-
-      - name: Build macOS App (Release)
+      - name: Build macOS Universal App (Release)
         run: |
           xcodebuild -project Client/macos/SonyHeadphonesClient.xcodeproj \
                      -scheme SonyHeadphonesClient \
                      -configuration Release \
+                     ARCHS="arm64 x86_64" \
+                     ONLY_ACTIVE_ARCH=NO \
                      CONFIGURATION_BUILD_DIR="$PWD/build/Release" \
                      build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
 
@@ -33,21 +41,23 @@ jobs:
           chmod +x run-macos.sh
           ./run-macos.sh
 
-      - name: Package App Bundle for Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Package & Upload Release Asset
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          TAG="${{ inputs.release_tag }}"
+          if [ -z "$TAG" ]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
           mkdir -p dist
           mv "build/Release/SonyHeadphonesClient.app" "build/Release/Sony Hub.app"
-          codesign --force --deep --sign - "build/Release/Sony Hub.app" || true
-          cd build/Release
-          zip -r -y "../../dist/Sony-Hub.app.zip" "Sony Hub.app"
-
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/Sony-Hub.app.zip
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          codesign --force --deep --sign - "build/Release/Sony Hub.app"
+          lipo -info "build/Release/Sony Hub.app/Contents/MacOS/SonyHeadphonesClient"
+          ditto -c -k --sequesterRsrc --keepParent "build/Release/Sony Hub.app" "dist/Sony-Hub-${TAG}-macOS-Universal.zip"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/Sony-Hub-${TAG}-macOS-Universal.zip" --clobber
+          else
+            gh release create "$TAG" "dist/Sony-Hub-${TAG}-macOS-Universal.zip" --title "Sony Hub $TAG" --generate-notes
+          fi
 
