@@ -71,35 +71,36 @@ fi
 if [ -n "$LATEST_URL" ]; then
     TMP_DIR=$(mktemp -d)
     echo "⬇️  Downloading $LATEST_URL..."
-    curl -fsSL "$LATEST_URL" -o "$TMP_DIR/app.zip"
+    if curl --http1.1 -fsSL --retry 2 "$LATEST_URL" -o "$TMP_DIR/app.zip" || curl -fsSL "$LATEST_URL" -o "$TMP_DIR/app.zip"; then
+        echo "📦 Extracting application..."
+        unzip -q -o "$TMP_DIR/app.zip" -d "$TMP_DIR"
 
-    echo "📦 Extracting application..."
-    unzip -q -o "$TMP_DIR/app.zip" -d "$TMP_DIR"
-    
-    killall "SonyHeadphonesClient" 2>/dev/null || true
-    killall "Sony Hub" 2>/dev/null || true
-    killall "XM6 Hub" 2>/dev/null || true
-    killall "$APP_NAME" 2>/dev/null || true
-    sleep 0.5
+        killall "SonyHeadphonesClient" 2>/dev/null || true
+        killall "Sony Hub" 2>/dev/null || true
+        killall "XM6 Hub" 2>/dev/null || true
+        killall "$APP_NAME" 2>/dev/null || true
+        sleep 0.5
 
-    rm -rf "$INSTALL_PATH"
-    rm -rf "/Applications/Sony Hub.app" 2>/dev/null || true
-    rm -rf "/Applications/XM6 Hub.app" 2>/dev/null || true
-    rm -rf "/Applications/SonyHeadphonesClient.app" 2>/dev/null || true
-    if [ -d "$TMP_DIR/$APP_NAME.app" ]; then
-        cp -R "$TMP_DIR/$APP_NAME.app" "/Applications/"
-    elif [ -d "$TMP_DIR/Sony Hub.app" ]; then
-        cp -R "$TMP_DIR/Sony Hub.app" "$INSTALL_PATH"
-    elif [ -d "$TMP_DIR/XM6 Hub.app" ]; then
-        cp -R "$TMP_DIR/XM6 Hub.app" "$INSTALL_PATH"
+        rm -rf "$INSTALL_PATH"
+        rm -rf "/Applications/Sony Hub.app" 2>/dev/null || true
+        rm -rf "/Applications/XM6 Hub.app" 2>/dev/null || true
+        rm -rf "/Applications/SonyHeadphonesClient.app" 2>/dev/null || true
+        if [ -d "$TMP_DIR/$APP_NAME.app" ]; then
+            cp -R "$TMP_DIR/$APP_NAME.app" "/Applications/"
+        elif [ -d "$TMP_DIR/Sony Hub.app" ]; then
+            cp -R "$TMP_DIR/Sony Hub.app" "$INSTALL_PATH"
+        elif [ -d "$TMP_DIR/XM6 Hub.app" ]; then
+            cp -R "$TMP_DIR/XM6 Hub.app" "$INSTALL_PATH"
+        fi
+        xattr -cr "$INSTALL_PATH"
+        rm -rf "$TMP_DIR"
+
+        echo "✅ $APP_NAME successfully installed to /Applications!"
+        echo "✨ Launching $APP_NAME..."
+        open "$INSTALL_PATH"
+        exit 0
     fi
-    xattr -cr "$INSTALL_PATH"
     rm -rf "$TMP_DIR"
-
-    echo "✅ $APP_NAME successfully installed to /Applications!"
-    echo "✨ Launching $APP_NAME..."
-    open "$INSTALL_PATH"
-    exit 0
 fi
 
 # Fallback if no release zip exists yet: clone shallow and build
