@@ -1,37 +1,33 @@
 # Show HN Submission Draft
 
 ### Title:
-`Show HN: Sony Hub – AirPods-style controls and Dynamic Island HUD for Sony headphones on macOS`
+`Show HN: Sony Hub – Native macOS controller for Sony WH/WF/LinkBuds headphones`
 
 ### URL:
 `https://github.com/gst537/SonyBridge`
 
-### Text / First Comment:
+### First Comment:
 ```markdown
-Hi HN! I built Sony Hub, an open-source native macOS utility that brings the seamless "AirPods experience" to Sony WH-1000XM6, XM5, XM4, and LinkBuds headphones.
+Hi HN, I built Sony Hub, an open-source native macOS controller (SwiftUI + Objective-C++ + C++) for Sony wireless headphones and earbuds (WH-1000XM2–XM6, CH/ULT/XB series, WF-1000XM4–XM6, and LinkBuds).
 
-### The Problem
-Sony's active noise-canceling headphones have top-tier audio hardware, but the desktop experience on macOS has always felt second-class compared to AirPods:
-1. There's no fast way to adjust hardware ANC / Ambient Sound levels without reaching for your phone.
-2. The 10-band hardware DSP equalizer and Listening Mode stages (Cinema, BGM Focus, Voice) are locked behind the iOS/Android app.
-3. Sony headphones only accept a single concurrent Bluetooth RFCOMM socket. If a Mac utility holds the connection, opening the official Sony Sound Connect app on your phone fails with "Unable to connect".
+### Why
+Sony Sound Connect only ships on iOS and Android. On macOS, switching noise canceling modes, tweaking hardware EQ curves, toggling Sony V2 Listening Modes (Background Music / Cinema), or managing multipoint playback meant unlocking a phone.
 
-### What Sony Hub Does
-- 🏝️ **AirPods-Style Dynamic Notch HUD**: Drops smoothly from the MacBook notch / screen edge when your headphones connect, showing real-time battery, model, and active acoustic preset. Expands on hover for 1-tap ANC toggling.
-- 🎛️ **Studio 10-Band Hardware DSP EQ**: Directly modulates the hardware DSP bands (`31Hz` to `16kHz`) on WH-1000XM6, with 5-band + Clear Bass fallback for XM5/XM4.
-- 🎧 **Listening Modes**: 5 tuned acoustic curves (Standard, Cinema, BGM Focus, Concert Hall, Voice & Speech).
-- ⌨️ **Instant Shortcuts**: `⌥ + Left Click` on the menu bar icon instantly cycles ANC → Ambient → Off. Global hotkeys (`⌃ ⌥ ⌘ A`) work system-wide without needing Accessibility permissions.
-- 🤝 **Polite Mobile Coexistence**: Detects when you open Sony Sound Connect on your phone and automatically yields the Bluetooth RFCOMM channel so you never get connection collisions.
+### Technical highlights
+- Direct `IOBluetoothRFCOMMChannel` client over Classic Bluetooth in C++ (`Client/Headphones.cpp`) wrapped by an Objective-C++ serial command queue (`HeadphonesBridge.mm`) with automatic channel teardown/reconnect on socket drop.
+- Reads firmware capability flags at handshake to support 10-band (`31 Hz`–`16 kHz`) and 5-band onboard DSP equalizers + Clear Bass, Sony V2 Listening Modes (`0xE6`/`0xE7`/`0xE8` for Background Music room sizes and Cinema 360 Upmix with automatic EQ locking), dual-battery + case telemetry, DSEE, Adaptive Volume, and multipoint playback switching/pinning.
+- Uses a borderless non-activating `NSPanel` (`canJoinAllSpaces` + `fullScreenAuxiliary`, `level = .popUpMenu`) for Menu Bar Quick Controls and the top-center Connection Notch HUD so controls stay interactive above macOS Full Screen apps without triggering a Space transition.
+- Includes transparent stock colorway finishes across 24 Sony models (81 variants), global Carbon hotkeys (`⌃⌥⌘A` / `⌃⌥⌘V`), and a Speak-to-Chat "Keep off on connect" option so macOS dictation does not trigger accidental playback pauses.
 
-### How to Try It
-One command install:
+### Try it / Build from source
+One command install (or download the Universal macOS `.zip` from Releases):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gst537/SonyBridge/main/install.sh | bash
 ```
-Or grab the pre-built zip from the GitHub Releases tab.
-
-Written in Swift/SwiftUI with an Objective-C++ bridge wrapping macOS `IOBluetooth` and a C++ protocol engine. No background electron bloat, no telemetry, and minimal battery impact.
-
-Would love feedback, bug reports, and PRs from fellow Sony headphone users on Mac!
+Offline C++ protocol, golden conformance, metamorphic, and receive-buffer tests run without hardware via:
+```bash
+bash Client/tests/run-macos.sh
 ```
 
+Feedback, protocol captures for untested models, and PRs are welcome.
+```
