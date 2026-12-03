@@ -54,7 +54,17 @@ fi
 
 # Mode 2: Download latest pre-built Release archive (for curl | bash or users without Xcode)
 echo "🌐 Fetching latest pre-built release from GitHub ($REPO)..."
-LATEST_URL=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep "browser_download_url.*zip" | cut -d '"' -f 4 | head -n 1 || true)
+LATEST_TAG=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest" 2>/dev/null | awk -F/ '{print $NF}' || true)
+LATEST_URL=""
+if [ -n "$LATEST_TAG" ] && [ "$LATEST_TAG" != "latest" ]; then
+    ZIP_PATH=$(curl -fsSL "https://github.com/$REPO/releases/expanded_assets/$LATEST_TAG" 2>/dev/null | grep -o "/$REPO/releases/download/[^\"]*\.zip" | head -n 1 || true)
+    if [ -n "$ZIP_PATH" ]; then
+        LATEST_URL="https://github.com$ZIP_PATH"
+    fi
+fi
+if [ -z "$LATEST_URL" ]; then
+    LATEST_URL=$(curl -s "https://api.github.com/repos/$REPO/releases/latest" | grep "browser_download_url.*zip" | cut -d '"' -f 4 | head -n 1 || true)
+fi
 
 if [ -n "$LATEST_URL" ]; then
     TMP_DIR=$(mktemp -d)
