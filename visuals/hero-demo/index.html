@@ -2,25 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=960, height=540" />
-    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/gsap.min.js"></script>
     <style>
       :root {
-        --ground: #090d16;
-        --card-stroke: #1e293b;
-        --card-bg: linear-gradient(180deg, #111827 0%, #0c121e 100%);
-        --raised: #162032;
-        --track: rgba(0, 0, 0, 0.45);
-        --primary: #f1f5f9;
-        --secondary: #94a3b8;
-        --accent: #38bdf8;
-        --accent-text: #60a5fa;
+        /* Palette synced verbatim with Client/macos/Theme.swift (Midnight Blue) */
+        --backdrop: #0e0e10;
+        --ground: #141415;
+        --card-bg: #19191b;
+        --raised: #232325;
+        --track: rgba(0, 0, 0, 0.35);
+        --card-stroke: rgba(255, 255, 255, 0.08);
         --selected-fill: #2563eb;
-        --selected-stroke: rgba(56, 189, 248, 0.5);
-        --selected-shadow: rgba(37, 99, 235, 0.45);
-        --glow: rgba(56, 189, 248, 0.35);
-        --green: #22c55e;
-        --danger: #ef4444;
+        --selected-stroke: rgba(255, 255, 255, 0.14);
+        --primary: #ededed;
+        --secondary: #a1a1a6;
+        --accent: #38bdf8;
+        --green: #30d158;
         --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
       }
       * {
@@ -30,32 +28,29 @@
       }
       html, body {
         margin: 0;
-        width: 960px;
-        height: 540px;
+        width: 1920px;
+        height: 1080px;
         overflow: hidden;
-        background: var(--ground);
+        background: var(--backdrop);
         font-family: var(--font-stack);
         -webkit-font-smoothing: antialiased;
         color: var(--primary);
       }
       #stage {
+        width: 1920px;
+        height: 1080px;
+        position: relative;
+        background: var(--backdrop);
+        overflow: hidden;
+      }
+      #canvasScale {
         width: 960px;
         height: 540px;
         position: relative;
-        background: radial-gradient(ellipse at 50% 12%, #172033 0%, #090d16 68%, #05070c 100%);
+        transform: scale(2);
+        transform-origin: top left;
+        background: linear-gradient(180deg, #161618 0%, #101012 100%);
         overflow: hidden;
-      }
-
-      /* Desktop Ambient Spotlight */
-      .ambient-spot {
-        position: absolute;
-        width: 700px;
-        height: 400px;
-        left: 130px;
-        top: -100px;
-        background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(37, 99, 235, 0.05) 45%, transparent 70%);
-        filter: blur(70px);
-        pointer-events: none;
       }
 
       /* macOS Menu Bar */
@@ -65,9 +60,9 @@
         left: 0;
         width: 960px;
         height: 28px;
-        background: rgba(9, 13, 22, 0.92);
-        backdrop-filter: blur(24px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(20, 20, 22, 0.92);
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid var(--card-stroke);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -85,10 +80,10 @@
       .apple-icon {
         width: 12px;
         height: 12px;
-        fill: #FFFFFF;
+        fill: var(--primary);
       }
       .menu-item.active {
-        color: #FFFFFF;
+        color: var(--primary);
         font-weight: 600;
       }
       .menu-right {
@@ -101,24 +96,23 @@
         display: flex;
         align-items: center;
         gap: 5px;
-        padding: 2px 7px;
+        padding: 3px 7px;
         border-radius: 5px;
         color: var(--primary);
       }
       .sony-hub-menu-icon.active {
-        background: rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.14);
       }
       .hp-glyph {
-        width: 13px;
+        width: 15px;
         height: 13px;
-        fill: currentColor;
+        display: block;
       }
       .green-dot {
-        width: 5px;
-        height: 5px;
+        width: 6px;
+        height: 6px;
         border-radius: 50%;
         background: var(--green);
-        box-shadow: 0 0 6px rgba(34, 197, 94, 0.9);
       }
 
       /* MacBook Notch */
@@ -138,26 +132,25 @@
         justify-content: center;
       }
       .camera-lens {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
-        background: #080d1a;
-        box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.9), 0 0 1px rgba(255, 255, 255, 0.25);
+        background: #0c0d10;
+        border: 0.5px solid rgba(255, 255, 255, 0.14);
       }
 
-      /* Dynamic Island Notch HUD (ConnectionHUDView.swift) */
+      /* Connection Notch HUD (ConnectionHUDView.swift) */
       .notch-hud {
         position: absolute;
-        top: 26px;
+        top: 28px;
         left: 50%;
-        width: 270px;
-        background: rgba(17, 24, 39, 0.94);
-        backdrop-filter: blur(28px);
-        border: 1px solid rgba(30, 41, 59, 0.85);
-        border-radius: 22px;
-        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+        width: 264px;
+        background: var(--ground);
+        border: 1px solid var(--card-stroke);
+        border-radius: 20px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.58);
         z-index: 105;
-        padding: 6px 12px;
+        padding: 7px 12px;
         display: flex;
         flex-direction: column;
         overflow: hidden;
@@ -170,8 +163,8 @@
         gap: 8px;
       }
       .hud-headphone-icon {
-        width: 28px;
-        height: 28px;
+        width: 26px;
+        height: 26px;
         object-fit: contain;
         flex-shrink: 0;
       }
@@ -181,17 +174,17 @@
         gap: 1px;
       }
       .hud-device-name {
-        font-size: 12px;
-        font-weight: 700;
+        font-size: 14px;
+        font-weight: 600;
         color: var(--primary);
         letter-spacing: -0.01em;
       }
       .hud-status-line {
         display: flex;
         align-items: center;
-        gap: 4px;
-        font-size: 10px;
-        font-weight: 500;
+        gap: 5px;
+        font-size: 11px;
+        font-weight: 400;
         color: var(--secondary);
       }
       .hud-battery-chip {
@@ -201,15 +194,16 @@
         background: var(--raised);
         border: 1px solid var(--card-stroke);
         border-radius: 20px;
-        padding: 3px 7px;
-        font-size: 11px;
-        font-weight: 700;
+        padding: 3px 8px;
+        font-size: 10.5px;
+        font-weight: 600;
         color: var(--primary);
+        font-variant-numeric: tabular-nums;
       }
       .hud-battery-svg {
-        width: 12px;
-        height: 12px;
-        fill: var(--accent-text);
+        width: 11px;
+        height: 11px;
+        fill: var(--accent);
       }
 
       /* Expanded HUD Content */
@@ -246,17 +240,17 @@
         gap: 4px;
         padding: 6px 0;
         font-size: 10.5px;
-        font-weight: 600;
+        font-weight: 500;
         border-radius: 7px;
         background: var(--track);
-        border: 1px solid rgba(30, 41, 59, 0.4);
+        border: 1px solid var(--card-stroke);
         color: var(--secondary);
       }
       .hud-anc-btn.active {
         background: var(--selected-fill);
         border-color: var(--selected-stroke);
-        color: #FFFFFF;
-        box-shadow: 0 0 10px var(--selected-shadow);
+        color: #ffffff;
+        font-weight: 600;
       }
       .hud-footer-row {
         display: flex;
@@ -266,17 +260,16 @@
         color: var(--secondary);
       }
 
-      /* QuickControlsView Menu Bar Popover (Authentic QuickControlsView.swift) */
+      /* Menu Bar Quick Controls Panel (QuickControlsView.swift) */
       .quick-popover {
         position: absolute;
-        top: 29px;
+        top: 30px;
         right: 18px;
-        width: 310px;
+        width: 312px;
         background: var(--ground);
         border: 1px solid var(--card-stroke);
-        border-radius: 14px;
-        box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
-        backdrop-filter: blur(36px);
+        border-radius: 12px;
+        box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
         z-index: 105;
         padding: 12px;
         display: flex;
@@ -290,8 +283,8 @@
         gap: 10px;
       }
       .popover-thumb {
-        width: 46px;
-        height: 46px;
+        width: 44px;
+        height: 44px;
         object-fit: contain;
       }
       .ambient-mode-track {
@@ -299,7 +292,8 @@
         background: var(--track);
         border: 1px solid var(--card-stroke);
         border-radius: 8px;
-        padding: 2.5px;
+        padding: 3px;
+        gap: 2px;
       }
       .ambient-mode-btn {
         flex: 1;
@@ -309,7 +303,7 @@
         gap: 4px;
         padding: 5px 0;
         font-size: 10.5px;
-        font-weight: 600;
+        font-weight: 500;
         border-radius: 6px;
         color: var(--secondary);
         background: transparent;
@@ -317,8 +311,8 @@
       .ambient-mode-btn.active {
         background: var(--selected-fill);
         border: 1px solid var(--selected-stroke);
-        color: #FFFFFF;
-        box-shadow: 0 0 8px var(--selected-shadow);
+        color: #ffffff;
+        font-weight: 600;
       }
       .ambient-mode-btn svg {
         width: 10px;
@@ -326,19 +320,18 @@
         fill: currentColor;
       }
 
-      /* Ambient Level Slider inside QuickControls */
       .ambient-slider-row {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 2px 2px;
+        padding: 2px;
       }
       .ambient-track-groove {
         flex: 1;
-        height: 6px;
-        background: rgba(0, 0, 0, 0.55);
+        height: 5px;
+        background: rgba(0, 0, 0, 0.45);
         border-radius: 3px;
-        border: 0.5px solid rgba(255, 255, 255, 0.1);
+        border: 0.5px solid var(--card-stroke);
         position: relative;
       }
       .ambient-track-fill {
@@ -352,23 +345,14 @@
       }
       .ambient-slider-thumb {
         position: absolute;
-        top: -6px;
+        top: -5px;
         left: calc(60% - 7px);
         width: 14px;
-        height: 18px;
+        height: 15px;
         border-radius: 3px;
-        background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
-        border: 1px solid rgba(255, 255, 255, 0.35);
+        background: #2b2b2f;
+        border: 1px solid rgba(255, 255, 255, 0.28);
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .ambient-slider-thumb::after {
-        content: "";
-        width: 1.5px;
-        height: 10px;
-        background: #FFFFFF;
       }
 
       .popover-subcard {
@@ -384,16 +368,16 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: 11.5px;
+        font-size: 11px;
       }
       .native-picker-btn {
         display: flex;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
         background: var(--raised);
         border: 1px solid var(--card-stroke);
         border-radius: 6px;
-        padding: 2px 7px;
+        padding: 2px 8px;
         font-size: 10.5px;
         font-weight: 500;
         color: var(--primary);
@@ -404,29 +388,29 @@
         border-radius: 12px;
         padding: 2px 8px;
         font-size: 10px;
-        font-weight: 600;
+        font-weight: 500;
         color: var(--primary);
       }
       .popover-footer {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: 11.5px;
-        padding-top: 4px;
+        font-size: 11px;
+        padding-top: 6px;
         border-top: 1px solid var(--card-stroke);
       }
 
-      /* Real macOS Studio Window (ContentView.swift) */
+      /* Main Sony Hub Window (ContentView.swift) */
       .studio-window {
         position: absolute;
-        top: 46px;
+        top: 48px;
         left: 135px;
         width: 690px;
-        height: 442px;
+        height: 446px;
         background: var(--ground);
         border: 1px solid var(--card-stroke);
-        border-radius: 14px;
-        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        border-radius: 12px;
+        box-shadow: 0 28px 64px rgba(0, 0, 0, 0.68);
         z-index: 90;
         display: flex;
         flex-direction: column;
@@ -434,7 +418,7 @@
       }
       .window-titlebar {
         height: 32px;
-        background: rgba(17, 24, 39, 0.95);
+        background: var(--ground);
         border-bottom: 1px solid var(--card-stroke);
         display: flex;
         align-items: center;
@@ -465,14 +449,13 @@
 
       .window-body {
         display: grid;
-        grid-template-columns: 270px 1fr;
+        grid-template-columns: 268px 1fr;
         gap: 12px;
         padding: 12px;
         flex-grow: 1;
-        background: radial-gradient(ellipse at 50% 0%, #111a2c 0%, #090d16 80%);
+        background: var(--ground);
       }
 
-      /* Left Column: Device Hero & Ambient Card */
       .window-col-left {
         display: flex;
         flex-direction: column;
@@ -481,16 +464,15 @@
       .studio-card {
         background: var(--card-bg);
         border: 1px solid var(--card-stroke);
-        border-radius: 12px;
-        padding: 10px 12px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+        border-radius: 10px;
+        padding: 11px 12px;
       }
       .card-title {
         font-size: 11.5px;
         font-weight: 600;
         color: var(--primary);
         letter-spacing: -0.01em;
-        margin-bottom: 6px;
+        margin-bottom: 7px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -501,13 +483,13 @@
         flex-direction: column;
         align-items: center;
         text-align: center;
-        padding: 10px 12px;
+        padding: 12px;
         position: relative;
       }
       .hero-top-btns {
         position: absolute;
-        top: 8px;
-        right: 8px;
+        top: 9px;
+        right: 9px;
         display: flex;
         gap: 5px;
       }
@@ -528,77 +510,63 @@
         fill: currentColor;
       }
 
-      /* Acoustic Stage Aura (HeroBackdrop) */
+      /* Calm HeroBackdrop ring (ContentView.swift) */
       .acoustic-stage {
         position: relative;
-        width: 150px;
-        height: 100px;
+        width: 144px;
+        height: 104px;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin: 2px 0 4px;
+        margin: 4px 0 6px;
       }
       .aura-ring-1 {
         position: absolute;
-        width: 90px;
-        height: 90px;
+        width: 96px;
+        height: 96px;
         border-radius: 50%;
-        border: 1px solid rgba(56, 189, 248, 0.2);
-        background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 70%);
-      }
-      .aura-ring-2 {
-        position: absolute;
-        width: 124px;
-        height: 124px;
-        border-radius: 50%;
-        border: 1px solid rgba(56, 189, 248, 0.08);
+        border: 1px solid var(--card-stroke);
+        background: rgba(255, 255, 255, 0.03);
       }
       .hero-headphone-img {
         position: absolute;
         height: 94px;
         object-fit: contain;
-        filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.75));
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55));
         z-index: 5;
       }
 
-      .sony-brand {
-        font-size: 9px;
-        font-weight: 900;
-        letter-spacing: 3.5px;
-        color: rgba(148, 163, 184, 0.85);
-      }
       .sony-name {
-        font-size: 17px;
-        font-weight: 700;
+        font-size: 16.5px;
+        font-weight: 600;
         color: var(--primary);
         letter-spacing: -0.02em;
-        line-height: 1.15;
+        line-height: 1.2;
       }
       .sony-sub {
-        font-size: 6.5px;
-        font-weight: 600;
-        letter-spacing: 1px;
-        color: rgba(148, 163, 184, 0.65);
-        margin-bottom: 6px;
+        font-size: 10px;
+        font-weight: 400;
+        color: var(--secondary);
+        margin-bottom: 8px;
       }
 
-      /* Status Chips */
       .status-chips-row {
         display: flex;
-        gap: 4px;
-        margin-bottom: 8px;
+        gap: 5px;
+        margin-bottom: 9px;
       }
       .chip-capsule {
         display: flex;
         align-items: center;
-        gap: 3px;
+        gap: 4px;
         background: var(--raised);
         border: 1px solid var(--card-stroke);
-        border-radius: 20px;
-        padding: 2.5px 7px;
-        font-size: 8.5px;
-        font-weight: 600;
-        color: var(--secondary);
+        border-radius: 6px;
+        padding: 3px 8px;
+        font-size: 9.5px;
+        font-weight: 500;
+        color: var(--primary);
+        font-variant-numeric: tabular-nums;
       }
       .chip-capsule svg {
         width: 9px;
@@ -606,7 +574,6 @@
         fill: var(--accent);
       }
 
-      /* Colorway Swatches */
       .colorway-row {
         display: flex;
         align-items: center;
@@ -616,18 +583,17 @@
         width: 13px;
         height: 13px;
         border-radius: 50%;
-        cursor: pointer;
         border: 1px solid rgba(255, 255, 255, 0.2);
       }
       .swatch-item.active {
-        transform: scale(1.15);
+        transform: scale(1.14);
         border: 2px solid var(--accent);
       }
-      .swatch-blue { background: #1C2A44; }
-      .swatch-silver { background: #DAD6CE; }
+      .swatch-blue { background: #1c2a44; }
+      .swatch-silver { background: #dad6ce; }
       .swatch-black { background: #202226; }
 
-      /* Right Column: Real 10-Band Equalizer Card */
+      /* Right Column: Equalizer */
       .window-col-right {
         display: flex;
         flex-direction: column;
@@ -637,24 +603,22 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 6px;
+        margin-bottom: 7px;
       }
       .eq-badge {
-        font-size: 8px;
-        font-weight: 800;
-        font-family: monospace;
+        font-size: 9.5px;
+        font-weight: 500;
         background: var(--raised);
-        color: var(--accent);
-        padding: 1.5px 5px;
-        border-radius: 3px;
-        border: 1px solid rgba(56, 189, 248, 0.3);
+        color: var(--secondary);
+        padding: 2px 7px;
+        border-radius: 5px;
+        border: 1px solid var(--card-stroke);
       }
 
-      /* EQPreview Spectrum Analyzer */
       .spectrum-box {
-        height: 38px;
-        background: rgba(0, 0, 0, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        height: 40px;
+        background: var(--track);
+        border: 1px solid var(--card-stroke);
         border-radius: 8px;
         position: relative;
         overflow: hidden;
@@ -662,11 +626,11 @@
       }
       .spectrum-zero {
         position: absolute;
-        top: 19px;
+        top: 20px;
         left: 0;
         right: 0;
         height: 1px;
-        border-top: 1px dashed rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.06);
       }
       .spectrum-svg {
         position: absolute;
@@ -676,45 +640,43 @@
         height: 100%;
       }
 
-      /* Preset Pills Grid */
       .eq-pills-grid {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 5px;
-        margin-bottom: 8px;
+        margin-bottom: 9px;
       }
       .preset-chip {
         text-align: center;
-        padding: 4px 0;
+        padding: 4.5px 0;
         font-size: 9.5px;
-        font-weight: 600;
+        font-weight: 500;
         background: var(--track);
-        border: 1px solid transparent;
+        border: 1px solid var(--card-stroke);
         border-radius: 6px;
         color: var(--secondary);
       }
       .preset-chip.active {
         background: var(--selected-fill);
         border-color: var(--selected-stroke);
-        color: #FFFFFF;
+        color: #ffffff;
+        font-weight: 600;
       }
 
-      /* 10-Band Console Rack Studio Faders */
       .console-rack {
-        background: rgba(0, 0, 0, 0.5);
+        background: rgba(0, 0, 0, 0.25);
         border: 1px solid var(--card-stroke);
         border-radius: 9px;
-        padding: 6px 8px 5px;
+        padding: 7px 9px 6px;
       }
       .rack-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-family: monospace;
-        font-size: 7.5px;
-        font-weight: 700;
+        font-size: 9.5px;
+        font-weight: 500;
         color: var(--secondary);
-        margin-bottom: 4px;
+        margin-bottom: 5px;
       }
       .faders-row {
         display: flex;
@@ -730,17 +692,17 @@
         flex: 1;
       }
       .fader-freq {
-        font-family: monospace;
-        font-size: 7px;
-        font-weight: 700;
+        font-size: 7.5px;
+        font-weight: 500;
         color: var(--secondary);
+        font-variant-numeric: tabular-nums;
       }
       .fader-slot {
         width: 4px;
         height: 48px;
-        background: rgba(0, 0, 0, 0.75);
+        background: rgba(0, 0, 0, 0.55);
         border-radius: 2px;
-        border: 0.5px solid rgba(255, 255, 255, 0.1);
+        border: 0.5px solid var(--card-stroke);
         position: relative;
       }
       .fader-center-line {
@@ -749,7 +711,7 @@
         left: -3px;
         width: 10px;
         height: 1px;
-        background: rgba(148, 163, 184, 0.45);
+        background: rgba(161, 161, 166, 0.35);
       }
       .fader-level {
         position: absolute;
@@ -761,76 +723,65 @@
       .fader-cap {
         position: absolute;
         left: -7px;
-        top: 19px; /* Center at 0 dB */
+        top: 19px;
         width: 18px;
         height: 10px;
-        border-radius: 2.5px;
-        background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+        border-radius: 3px;
+        background: #2b2b30;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
         display: flex;
         align-items: center;
         justify-content: center;
       }
       .fader-indicator {
-        width: 10px;
+        width: 9px;
         height: 1px;
-        background: #FFFFFF;
+        background: var(--accent);
       }
       .fader-val {
-        font-family: monospace;
-        font-size: 7px;
-        font-weight: 600;
-        color: var(--primary);
+        font-size: 7.5px;
+        font-weight: 500;
+        color: var(--secondary);
         height: 10px;
+        font-variant-numeric: tabular-nums;
       }
 
-      /* Virtual Mouse Pointer */
+      /* Closing End Card */
+      .end-card {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        z-index: 120;
+        pointer-events: none;
+      }
+      .end-title {
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--primary);
+      }
+      .end-sub {
+        font-size: 15px;
+        font-weight: 400;
+        color: var(--secondary);
+      }
+
+      /* Virtual Pointer (clean macOS arrow, no cyan ripple halo) */
       .virtual-cursor {
         position: absolute;
         top: 0;
         left: 0;
-        width: 18px;
-        height: 18px;
+        width: 19px;
+        height: 19px;
         z-index: 200;
         pointer-events: none;
-        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
-      }
-      .click-ripple {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        border: 2px solid var(--accent);
-        background: rgba(56, 189, 248, 0.25);
-        pointer-events: none;
-        z-index: 199;
-      }
-
-      /* Watermark Brand Pill */
-      .brand-badge {
-        position: absolute;
-        bottom: 16px;
-        left: 20px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .brand-title {
-        font-size: 11.5px;
-        font-weight: 700;
-        color: #FFFFFF;
-      }
-      .brand-tag {
-        font-size: 9px;
-        font-weight: 600;
-        padding: 2px 7px;
-        background: var(--raised);
-        border: 1px solid var(--card-stroke);
-        border-radius: 4px;
-        color: var(--accent-text);
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+        transform-origin: 2px 2px;
       }
     </style>
   </head>
@@ -839,625 +790,591 @@
       id="stage"
       data-composition-id="main"
       data-start="0"
-      data-duration="7.5"
-      data-width="960"
-      data-height="540"
+      data-duration="14.2"
+      data-width="1920"
+      data-height="1080"
       data-fps="30"
     >
-      <div id="ambientSpot" class="ambient-spot"></div>
-
-      <!-- macOS Menu Bar -->
-      <div id="menuBar" class="menu-bar">
-        <div class="menu-left">
-          <svg class="apple-icon" viewBox="0 0 170 170">
-            <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.04-7.69-7.86-12.01-14.46-6.19-9.35-11.13-20.01-14.81-31.98-3.69-11.97-5.54-23.33-5.54-34.07 0-14.36 3.63-26.38 10.88-36.07 7.25-9.69 16.48-14.65 27.69-14.88 4.79 0 10.3 1.25 16.54 3.75 6.24 2.5 10.15 3.81 11.73 3.93 1.96-.24 6.06-1.63 12.3-4.18 6.24-2.55 11.66-3.76 16.27-3.63 12.44.68 22.5 4.96 30.18 12.83-10.87 6.53-16.19 15.54-15.96 27.04.22 9.04 3.72 16.8 10.5 23.29 6.78 6.49 14.84 10.3 24.18 11.45-2.06 6.31-4.78 12.63-8.15 18.96zM119.22 31.81c0-7.39 2.66-14.28 7.97-20.67 5.31-6.39 11.83-10.43 19.56-12.14.32 1.3.49 2.5.49 3.59 0 7.39-2.82 14.44-8.47 21.15-5.65 6.71-12.23 10.57-19.74 11.58-.22-1.09-.34-2.26-.34-3.51z"/>
-          </svg>
-          <span class="menu-item active">Sony Hub</span>
-          <span class="menu-item">Device</span>
-          <span class="menu-item">Equalizer</span>
-          <span class="menu-item">Window</span>
-        </div>
-        <div class="menu-right">
-          <div id="sonyHubMenuIcon" class="sony-hub-menu-icon">
-            <svg class="hp-glyph" viewBox="0 0 24 24">
-              <path d="M12 3a9 9 0 0 0-9 9v4a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5.05A7 7 0 0 1 12 5a7 7 0 0 1 6.95 6H17a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-4a9 9 0 0 0-9-9z"/>
+      <div id="canvasScale">
+        <!-- macOS Menu Bar -->
+        <div id="menuBar" class="menu-bar">
+          <div class="menu-left" data-layout-ignore>
+            <svg class="apple-icon" viewBox="0 0 170 170">
+              <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.04-7.69-7.86-12.01-14.46-6.19-9.35-11.13-20.01-14.81-31.98-3.69-11.97-5.54-23.33-5.54-34.07 0-14.36 3.63-26.38 10.88-36.07 7.25-9.69 16.48-14.65 27.69-14.88 4.79 0 10.3 1.25 16.54 3.75 6.24 2.5 10.15 3.81 11.73 3.93 1.96-.24 6.06-1.63 12.3-4.18 6.24-2.55 11.66-3.76 16.27-3.63 12.44.68 22.5 4.96 30.18 12.83-10.87 6.53-16.19 15.54-15.96 27.04.22 9.04 3.72 16.8 10.5 23.29 6.78 6.49 14.84 10.3 24.18 11.45-2.06 6.31-4.78 12.63-8.15 18.96zM119.22 31.81c0-7.39 2.66-14.28 7.97-20.67 5.31-6.39 11.83-10.43 19.56-12.14.32 1.3.49 2.5.49 3.59 0 7.39-2.82 14.44-8.47 21.15-5.65 6.71-12.23 10.57-19.74 11.58-.22-1.09-.34-2.26-.34-3.51z"/>
             </svg>
-            <div class="green-dot"></div>
+            <span class="menu-item active" data-layout-ignore>Sony Hub</span>
+            <span class="menu-item" data-layout-ignore>Device</span>
+            <span class="menu-item" data-layout-ignore>Equalizer</span>
+            <span class="menu-item" data-layout-ignore>Window</span>
           </div>
-          <span data-layout-ignore>88%</span>
-          <span data-layout-ignore>Tue 1:15 PM</span>
-        </div>
-      </div>
-
-      <!-- MacBook Notch -->
-      <div id="macNotch" class="notch">
-        <div class="camera-lens"></div>
-      </div>
-
-      <!-- 1. Real Dynamic Island Notch HUD (ConnectionHUDView.swift) -->
-      <div id="notchHud" class="notch-hud" data-layout-allow-overflow>
-        <!-- Compact Row -->
-        <div id="hudCompactRow" class="hud-compact-row">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <img class="hud-headphone-icon" src="assets/wh-1000xm6-thumb.png" alt="Headphones" />
-            <div class="hud-info-col">
-              <span class="hud-device-name">WH-1000XM6</span>
-              <div class="hud-status-line">
-                <div class="green-dot"></div>
-                <span>Connected</span>
-              </div>
+          <div class="menu-right">
+            <!-- Acoustic Bridge menu bar mark matching MenuBarController.swift -->
+            <div id="sonyHubMenuIcon" class="sony-hub-menu-icon">
+              <svg class="hp-glyph" viewBox="0 0 17 15" fill="none">
+                <path d="M 3.1 7.6 C 3.1 3.3 5.4 1.6 8.5 1.6 C 11.6 1.6 13.9 3.3 13.9 7.6" stroke="#EDEDED" stroke-width="1.65" stroke-linecap="round"/>
+                <rect x="2.0" y="6.4" width="2.3" height="6.8" rx="1.15" fill="#EDEDED"/>
+                <rect x="12.7" y="6.4" width="2.3" height="6.8" rx="1.15" fill="#EDEDED"/>
+                <rect x="5.6" y="8.1" width="1.35" height="3.4" rx="0.675" fill="#EDEDED" fill-opacity="0.55"/>
+                <rect x="7.825" y="6.8" width="1.35" height="6.0" rx="0.675" fill="#EDEDED"/>
+                <rect x="10.05" y="8.4" width="1.35" height="2.8" rx="0.675" fill="#EDEDED" fill-opacity="0.55"/>
+              </svg>
             </div>
-          </div>
-          <div class="hud-battery-chip" data-layout-ignore>
-            <svg class="hud-battery-svg" viewBox="0 0 24 24"><path d="M17 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm3 4h1v4h-1z"/></svg>
-            <span>88%</span>
+            <span data-layout-ignore>88%</span>
+            <span data-layout-ignore>Thu 9:15 PM</span>
           </div>
         </div>
 
-        <!-- Expanded HUD Wrap -->
-        <div id="hudExpandedWrap" class="hud-expanded-wrap" style="display: none; opacity: 0;">
-          <div class="hud-expanded-header">
-            <div class="hud-expanded-title-block">
-              <img style="width: 32px; height: 32px; object-fit: contain;" src="assets/wh-1000xm6-blue.png" alt="WH-1000XM6" />
+        <!-- MacBook Notch -->
+        <div id="macNotch" class="notch">
+          <div class="camera-lens"></div>
+        </div>
+
+        <!-- 1. Connection Notch HUD -->
+        <div id="notchHud" class="notch-hud" data-layout-allow-overflow>
+          <div id="hudCompactRow" class="hud-compact-row">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <img class="hud-headphone-icon" src="assets/wh-1000xm6-thumb.png" alt="WH-1000XM6" />
               <div class="hud-info-col">
-                <span class="hud-device-name" style="font-size: 12.5px;">WH-1000XM6</span>
+                <span class="hud-device-name">WH-1000XM6</span>
                 <div class="hud-status-line">
                   <div class="green-dot"></div>
                   <span>Connected</span>
-                  <span>•</span>
-                  <span style="color: var(--accent-text); font-weight: 600;" data-layout-ignore>88%</span>
                 </div>
               </div>
             </div>
-            <div style="width: 18px; height: 18px; border-radius: 50%; background: var(--raised); display: flex; align-items: center; justify-content: center; color: var(--secondary); font-size: 11px;">✕</div>
-          </div>
-
-          <div class="hud-divider"></div>
-
-          <!-- 3 ANC Buttons -->
-          <div class="hud-anc-buttons">
-            <div id="hudBtnNc" class="hud-anc-btn active">
-              <svg style="width: 10px; height: 10px; fill: currentColor;" viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
-              <span>Noise Canceling</span>
-            </div>
-            <div id="hudBtnAmb" class="hud-anc-btn">
-              <svg style="width: 10px; height: 10px; fill: currentColor;" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v5c0 3.31 2.69 6 6 6s6-2.69 6-6V9c0-3.87-3.13-7-7-7z"/></svg>
-              <span>Ambient</span>
-            </div>
-            <div id="hudBtnOff" class="hud-anc-btn">
-              <svg style="width: 10px; height: 10px; fill: currentColor;" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3z"/></svg>
-              <span>Off</span>
+            <div class="hud-battery-chip" data-layout-ignore>
+              <svg class="hud-battery-svg" viewBox="0 0 24 24"><path d="M17 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm3 4h1v4h-1z"/></svg>
+              <span>88%</span>
             </div>
           </div>
 
-          <!-- HUD Footer -->
-          <div class="hud-footer-row">
-            <div style="display: flex; align-items: center; gap: 4px;">
-              <svg style="width: 10px; height: 10px; fill: var(--accent);" viewBox="0 0 24 24"><path d="M12 2L9.5 7.5L4 10l5.5 2.5L12 18l2.5-5.5L20 10l-5.5-2.5L12 2z"/></svg>
-              <span id="hudFooterMode">Cinema · 360 Spatial</span>
-            </div>
-            <div style="color: var(--accent-text); font-weight: 600; display: flex; align-items: center; gap: 2px;">
-              <span>Open Sony Hub</span>
-              <span style="font-size: 10px;">↗</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. Real QuickControlsView Menu Bar Popover (QuickControlsView.swift) -->
-      <div id="quickPopover" class="quick-popover" style="display: none; opacity: 0;">
-        <div class="popover-headphone-row">
-          <img class="popover-thumb" src="assets/wh-1000xm6-thumb.png" alt="WH-1000XM6" />
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 14.5px; font-weight: 700; color: var(--primary);">WH-1000XM6</span>
-            <div style="display: flex; gap: 5px;">
-              <div style="display: flex; align-items: center; gap: 4px; background: var(--raised); border: 1px solid var(--card-stroke); border-radius: 14px; padding: 2px 7px; font-size: 9.5px; font-weight: 600;" data-layout-ignore>
-                <svg style="width: 10px; height: 10px; fill: var(--accent);" viewBox="0 0 24 24"><path d="M17 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm3 4h1v4h-1z"/></svg>
-                <span>88%</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 3px; background: var(--raised); border: 1px solid var(--card-stroke); border-radius: 14px; padding: 2px 7px; font-size: 9.5px; font-weight: 600;" data-layout-ignore>
-                <span style="font-size: 7px; font-weight: 900; background: #d4af37; color: #000; padding: 1px 3px; border-radius: 2px;">HI-RES</span>
-                <span>LDAC</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Ambient Mode Control -->
-        <div class="ambient-mode-track">
-          <div id="quickBtnNc" class="ambient-mode-btn">
-            <svg viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
-            <span>Noise Canceling</span>
-          </div>
-          <div id="quickBtnAmb" class="ambient-mode-btn active">
-            <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v5c0 3.31 2.69 6 6 6s6-2.69 6-6V9c0-3.87-3.13-7-7-7z"/></svg>
-            <span>Ambient</span>
-          </div>
-          <div id="quickBtnOff" class="ambient-mode-btn">
-            <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3z"/></svg>
-            <span>Off</span>
-          </div>
-        </div>
-
-        <!-- Ambient Sound Level Slider (Shown when Ambient is active in QuickControlsView) -->
-        <div id="quickAmbientSliderRow" class="ambient-slider-row">
-          <span style="font-size: 11px; font-weight: 500; color: var(--secondary);">Level</span>
-          <div class="ambient-track-groove">
-            <div class="ambient-track-fill"></div>
-            <div class="ambient-slider-thumb"></div>
-          </div>
-          <span style="font-size: 11.5px; font-weight: 700; font-family: monospace; color: var(--accent-text);">12</span>
-        </div>
-
-        <!-- Themed Controls Subcard -->
-        <div class="popover-subcard">
-          <div class="popover-row">
-            <div style="display: flex; align-items: center; gap: 5px; color: var(--primary);">
-              <svg style="width: 11px; height: 11px; fill: var(--accent);" viewBox="0 0 24 24"><path d="M12 2L9.5 7.5L4 10l5.5 2.5L12 18l2.5-5.5L20 10l-5.5-2.5L12 2z"/></svg>
-              <span>Listening Mode</span>
-            </div>
-            <div class="native-picker-btn">
-              <span>Cinema</span>
-              <span style="font-size: 7.5px; color: var(--secondary);">▼</span>
-            </div>
-          </div>
-
-          <div style="height: 1px; background: var(--card-stroke); width: 100%;"></div>
-
-          <div class="popover-row">
-            <span style="color: var(--primary);">Equalizer</span>
-            <div class="native-picker-btn">
-              <span>Bass Boost</span>
-              <span style="font-size: 7.5px; color: var(--secondary);">▼</span>
-            </div>
-          </div>
-
-          <div style="height: 1px; background: var(--card-stroke); width: 100%;"></div>
-
-          <div class="popover-row">
-            <div style="display: flex; align-items: center; gap: 5px;">
-              <svg style="width: 11px; height: 11px; fill: var(--accent);" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
-              <div style="display: flex; flex-direction: column;">
-                <span style="font-size: 9.5px; color: var(--secondary);">Playing on</span>
-                <span style="font-size: 11px; font-weight: 600; color: var(--primary);">MacBook Pro (This Mac)</span>
-              </div>
-            </div>
-            <div class="capsule-action-btn">Fixed</div>
-          </div>
-        </div>
-
-        <div class="popover-footer">
-          <span id="openHubLink" style="color: var(--accent-text); font-weight: 600; cursor: pointer;">Open Sony Hub ↗</span>
-          <span style="color: var(--secondary);">Quit</span>
-        </div>
-      </div>
-
-      <!-- 3. Real macOS Studio Window (ContentView.swift) -->
-      <div id="studioWindow" class="studio-window" style="display: none; opacity: 0;">
-        <!-- Window Chrome Titlebar -->
-        <div class="window-titlebar">
-          <div class="traffic-lights">
-            <div class="traffic-dot dot-close"></div>
-            <div class="traffic-dot dot-min"></div>
-            <div class="traffic-dot dot-zoom"></div>
-          </div>
-          <span class="window-title">Sony Hub — WH-1000XM6</span>
-        </div>
-
-        <!-- Window Body (Two-Column ContentView) -->
-        <div class="window-body">
-          <!-- Left Column: Device Hero & Ambient Sound Control -->
-          <div class="window-col-left">
-            <div class="studio-card hero-card">
-              <div class="hero-top-btns">
-                <div class="round-icon-btn">
-                  <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-                </div>
-                <div class="round-icon-btn">
-                  <svg viewBox="0 0 24 24"><path d="M13 3h-2v8h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.48 1.29-4.66 3.23-5.91L6.81 4.67A8.93 8.93 0 0 0 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.19-3.17-6.83z"/></svg>
+          <div id="hudExpandedWrap" class="hud-expanded-wrap" style="display: none; opacity: 0;">
+            <div class="hud-expanded-header">
+              <div class="hud-expanded-title-block">
+                <img style="width: 30px; height: 30px; object-fit: contain;" src="assets/wh-1000xm6-blue.png" alt="WH-1000XM6" />
+                <div class="hud-info-col">
+                  <span class="hud-device-name" style="font-size: 12px;">WH-1000XM6</span>
+                  <div class="hud-status-line">
+                    <div class="green-dot"></div>
+                    <span>Connected</span>
+                    <span style="color: var(--accent); font-weight: 600;" data-layout-ignore>88%</span>
+                  </div>
                 </div>
               </div>
+              <div style="width: 18px; height: 18px; border-radius: 50%; background: var(--raised); display: flex; align-items: center; justify-content: center; color: var(--secondary); font-size: 10px;">✕</div>
+            </div>
 
-              <!-- Acoustic Stage Aura (HeroBackdrop) -->
-              <div class="acoustic-stage">
-                <div class="aura-ring-1"></div>
-                <div class="aura-ring-2"></div>
-                <img id="winImgBlue" class="hero-headphone-img" src="assets/wh-1000xm6-blue.png" alt="WH-1000XM6 Blue" />
-                <img id="winImgSilver" class="hero-headphone-img" style="opacity: 0;" src="assets/wh-1000xm6-silver.png" alt="WH-1000XM6 Silver" />
+            <div class="hud-divider"></div>
+
+            <div class="hud-anc-buttons">
+              <div id="hudBtnNc" class="hud-anc-btn active">
+                <svg style="width: 10px; height: 10px; fill: currentColor;" viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
+                <span>Noise Canceling</span>
               </div>
+              <div id="hudBtnAmb" class="hud-anc-btn">
+                <svg style="width: 10px; height: 10px; fill: currentColor;" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v5c0 3.31 2.69 6 6 6s6-2.69 6-6V9c0-3.87-3.13-7-7-7z"/></svg>
+                <span>Ambient</span>
+              </div>
+              <div id="hudBtnOff" class="hud-anc-btn">
+                <svg style="width: 10px; height: 10px; fill: currentColor;" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3z"/></svg>
+                <span>Off</span>
+              </div>
+            </div>
 
-              <span class="sony-brand" data-layout-ignore>SONY</span>
-              <span class="sony-name">WH-1000XM6</span>
-              <span class="sony-sub" data-layout-ignore>WIRELESS NOISE CANCELING STEREO HEADSET</span>
+            <div class="hud-footer-row">
+              <span id="hudFooterMode">Cinema Listening Mode</span>
+              <span style="color: var(--accent); font-weight: 500;">Open Sony Hub ↗</span>
+            </div>
+          </div>
+        </div>
 
-              <!-- Status Chips -->
-              <div class="status-chips-row">
+        <!-- 2. Menu Bar Quick Controls Popover (QuickControlsView.swift) -->
+        <div id="quickPopover" class="quick-popover" style="opacity: 0; pointer-events: none;">
+          <div class="popover-headphone-row">
+            <img class="popover-thumb" src="assets/wh-1000xm6-thumb.png" alt="WH-1000XM6" />
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span style="font-size: 14px; font-weight: 600; color: var(--primary);">WH-1000XM6</span>
+              <div style="display: flex; gap: 5px;">
                 <div class="chip-capsule" data-layout-ignore>
                   <svg viewBox="0 0 24 24"><path d="M17 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm3 4h1v4h-1z"/></svg>
                   <span>88%</span>
                 </div>
                 <div class="chip-capsule" data-layout-ignore>
-                  <span style="font-size: 6px; font-weight: 900; background: #d4af37; color: #000; padding: 1px 2.5px; border-radius: 2px;">HI-RES</span>
-                  <span>LDAC</span>
-                </div>
-                <div class="chip-capsule">
-                  <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v5c0 3.31 2.69 6 6 6s6-2.69 6-6V9c0-3.87-3.13-7-7-7z"/></svg>
-                  <span>Ambient</span>
-                </div>
-              </div>
-
-              <!-- Finish Colorway Swatches -->
-              <div class="colorway-row">
-                <div id="swatchBlue" class="swatch-item swatch-blue active"></div>
-                <div id="swatchSilver" class="swatch-item swatch-silver"></div>
-                <div id="swatchBlack" class="swatch-item swatch-black"></div>
-                <span id="winFinishLabel" style="font-size: 8.5px; color: var(--secondary); margin-left: 4px;" data-layout-ignore>Midnight Blue</span>
-              </div>
-            </div>
-
-            <!-- Ambient Sound Control Card -->
-            <div class="studio-card">
-              <div class="card-title">
-                <span>Ambient Sound Control</span>
-              </div>
-              <div class="ambient-mode-track">
-                <div class="ambient-mode-btn">
-                  <svg viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
-                  <span>Noise Canceling</span>
-                </div>
-                <div class="ambient-mode-btn active">
-                  <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v5c0 3.31 2.69 6 6 6s6-2.69 6-6V9c0-3.87-3.13-7-7-7z"/></svg>
-                  <span>Ambient</span>
-                </div>
-                <div class="ambient-mode-btn">
-                  <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3z"/></svg>
-                  <span>Off</span>
+                  <span>LDAC 96kHz</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- Right Column: Real 10-Band Equalizer Card -->
-          <div class="window-col-right">
-            <div class="studio-card" style="flex-grow: 1; display: flex; flex-direction: column;">
-              <div class="eq-header">
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <span class="card-title" style="margin-bottom: 0;">Equalizer</span>
-                  <span class="eq-badge" data-layout-ignore>10-BAND</span>
+          <div class="ambient-mode-track">
+            <div id="quickBtnNc" class="ambient-mode-btn">
+              <svg viewBox="0 0 24 24"><path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z"/></svg>
+              <span>Noise Canceling</span>
+            </div>
+            <div id="quickBtnAmb" class="ambient-mode-btn active">
+              <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9v5c0 3.31 2.69 6 6 6s6-2.69 6-6V9c0-3.87-3.13-7-7-7z"/></svg>
+              <span>Ambient</span>
+            </div>
+            <div id="quickBtnOff" class="ambient-mode-btn">
+              <svg viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3z"/></svg>
+              <span>Off</span>
+            </div>
+          </div>
+
+          <div id="quickAmbientSliderRow" class="ambient-slider-row">
+            <span style="font-size: 10.5px; color: var(--secondary);">Level</span>
+            <div class="ambient-track-groove">
+              <div class="ambient-track-fill"></div>
+              <div class="ambient-slider-thumb"></div>
+            </div>
+            <span style="font-size: 11px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums;">12</span>
+          </div>
+
+          <div class="popover-subcard">
+            <div class="popover-row">
+              <span style="color: var(--primary);">Listening Mode</span>
+              <div class="native-picker-btn">
+                <span>Cinema</span>
+                <span style="font-size: 8px; color: var(--secondary);">▾</span>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--card-stroke); width: 100%;"></div>
+            <div class="popover-row">
+              <span style="color: var(--primary);">Equalizer</span>
+              <div class="native-picker-btn">
+                <span>Bass Boost</span>
+                <span style="font-size: 8px; color: var(--secondary);">▾</span>
+              </div>
+            </div>
+            <div style="height: 1px; background: var(--card-stroke); width: 100%;"></div>
+            <div class="popover-row">
+              <div style="display: flex; flex-direction: column;">
+                <span style="font-size: 9.5px; color: var(--secondary);">Playing on</span>
+                <span style="font-size: 11px; font-weight: 500; color: var(--primary);">MacBook Pro</span>
+              </div>
+              <div class="capsule-action-btn">Fixed</div>
+            </div>
+          </div>
+
+          <div class="popover-footer">
+            <span id="openHubLink" style="color: var(--accent); font-weight: 500;">Open Sony Hub ↗</span>
+            <span style="color: var(--secondary);">Quit</span>
+          </div>
+        </div>
+
+        <!-- 3. Main Sony Hub Studio Window (ContentView.swift) -->
+        <div id="studioWindow" class="studio-window" style="opacity: 0; pointer-events: none;">
+          <div class="window-titlebar">
+            <div class="traffic-lights">
+              <div class="traffic-dot dot-close"></div>
+              <div class="traffic-dot dot-min"></div>
+              <div class="traffic-dot dot-zoom"></div>
+            </div>
+            <span class="window-title">Sony Hub</span>
+          </div>
+
+          <div class="window-body">
+            <div class="window-col-left">
+              <div class="studio-card hero-card">
+                <div class="hero-top-btns">
+                  <div class="round-icon-btn">
+                    <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                  </div>
                 </div>
-                <div style="font-size: 9.5px; font-weight: 600; color: var(--accent); display: flex; align-items: center; gap: 3px;">
-                  <svg style="width: 10px; height: 10px; fill: currentColor;" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-                  <span>Save Preset</span>
+
+                <div class="acoustic-stage">
+                  <div class="aura-ring-1"></div>
+                  <img id="winImgBlue" class="hero-headphone-img" src="assets/wh-1000xm6-blue.png" alt="WH-1000XM6 Blue" />
+                  <img id="winImgSilver" class="hero-headphone-img" style="opacity: 0;" src="assets/wh-1000xm6-silver.png" alt="WH-1000XM6 Silver" />
+                </div>
+
+                <span class="sony-name">WH-1000XM6</span>
+                <span class="sony-sub" data-layout-ignore>Wireless Noise Canceling Stereo Headset</span>
+
+                <div class="status-chips-row">
+                  <div class="chip-capsule" data-layout-ignore>
+                    <svg viewBox="0 0 24 24"><path d="M17 6H4a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm3 4h1v4h-1z"/></svg>
+                    <span>88%</span>
+                  </div>
+                  <div class="chip-capsule" data-layout-ignore>
+                    <span>LDAC 96kHz</span>
+                  </div>
+                  <div class="chip-capsule">
+                    <span>Ambient</span>
+                  </div>
+                </div>
+
+                <div class="colorway-row">
+                  <div id="swatchBlue" class="swatch-item swatch-blue active"></div>
+                  <div id="swatchSilver" class="swatch-item swatch-silver"></div>
+                  <div id="swatchBlack" class="swatch-item swatch-black"></div>
+                  <span id="winFinishLabel" style="font-size: 9px; color: var(--secondary); margin-left: 4px;" data-layout-ignore>Midnight Blue</span>
                 </div>
               </div>
 
-              <!-- EQPreview Spectrum Analyzer -->
-              <div class="spectrum-box">
-                <div class="spectrum-zero"></div>
-                <svg class="spectrum-svg" viewBox="0 0 350 38" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="winEqGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35" />
-                      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
-                    </linearGradient>
-                  </defs>
-                  <path id="winEqArea" fill="url(#winEqGrad)" d="M 10 19 L 45 19 L 80 19 L 115 19 L 150 19 L 185 19 L 220 19 L 255 19 L 290 19 L 340 19 L 340 38 L 10 38 Z" />
-                  <path id="winEqStroke" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M 10 19 Q 27.5 19 45 19 T 80 19 T 115 19 T 150 19 T 185 19 T 220 19 T 255 19 T 290 19 T 340 19" />
-                  <circle id="wnode0" cx="10" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode1" cx="45" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode2" cx="80" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode3" cx="115" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode4" cx="150" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode5" cx="185" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode6" cx="220" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode7" cx="255" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode8" cx="290" cy="19" r="2.5" fill="#ffffff" />
-                  <circle id="wnode9" cx="340" cy="19" r="2.5" fill="#ffffff" />
-                </svg>
-              </div>
-
-              <!-- Presets Grid -->
-              <div class="eq-pills-grid">
-                <div class="preset-chip">Off</div>
-                <div class="preset-chip">Custom</div>
-                <div id="chipFlat" class="preset-chip active">Flat</div>
-                <div id="chipBass" class="preset-chip">Bass Boost</div>
-                <div class="preset-chip">Cinema</div>
-                <div class="preset-chip">Concert Hall</div>
-                <div class="preset-chip">Voice & Speech</div>
-                <div class="preset-chip">BGM Focus</div>
-                <div class="preset-chip">Vocal</div>
-              </div>
-
-              <!-- 10-Band Console Rack Studio Faders -->
-              <div class="console-rack">
-                <div class="rack-bar">
-                  <span data-layout-ignore>CONSOLE RACK · 10-BAND STEREO GRAPHIC EQUALIZER</span>
-                  <span style="color: var(--secondary);" data-layout-ignore>↺ Reset Flat</span>
+              <div class="studio-card">
+                <div class="card-title">
+                  <span>Ambient Sound Control</span>
                 </div>
-                <div class="faders-row">
-                  <!-- 10 Frequency Channels: 31, 63, 125, 250, 500, 1k, 2k, 4k, 8k, 16k -->
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>31</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill0" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb0" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal0" class="fader-val" data-layout-ignore>0</span>
+                <div class="ambient-mode-track">
+                  <div class="ambient-mode-btn">
+                    <span>Noise Canceling</span>
                   </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>63</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill1" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb1" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal1" class="fader-val" data-layout-ignore>0</span>
+                  <div class="ambient-mode-btn active">
+                    <span>Ambient</span>
                   </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>125</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill2" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb2" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal2" class="fader-val" data-layout-ignore>0</span>
-                  </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>250</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill3" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb3" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal3" class="fader-val" data-layout-ignore>0</span>
-                  </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>500</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill4" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb4" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal4" class="fader-val" data-layout-ignore>0</span>
-                  </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>1k</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill5" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb5" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal5" class="fader-val" data-layout-ignore>0</span>
-                  </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>2k</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill6" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb6" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal6" class="fader-val" data-layout-ignore>0</span>
-                  </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>4k</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill7" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb7" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal7" class="fader-val" data-layout-ignore>0</span>
-                  </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>8k</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill8" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb8" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal8" class="fader-val" data-layout-ignore>0</span>
-                  </div>
-                  <div class="fader-channel">
-                    <span class="fader-freq" data-layout-ignore>16k</span>
-                    <div class="fader-slot">
-                      <div class="fader-center-line"></div>
-                      <div id="fFill9" class="fader-level" style="bottom: 24px; height: 0;"></div>
-                      <div id="fThumb9" class="fader-cap"><div class="fader-indicator"></div></div>
-                    </div>
-                    <span id="fVal9" class="fader-val" data-layout-ignore>0</span>
+                  <div class="ambient-mode-btn">
+                    <span>Off</span>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                <!-- Real Clear Bass Sub-Bass Macro Slider (ContentView.swift clearBassControl) -->
-                <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.35); border: 1px solid var(--card-stroke); border-radius: 6px; padding: 5px 10px;">
-                  <div style="display: flex; align-items: center; gap: 5px;">
-                    <svg style="width: 10px; height: 10px; fill: var(--accent);" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
-                    <span style="font-family: monospace; font-size: 8px; font-weight: 700; letter-spacing: 0.6px; color: var(--primary);">CLEAR BASS</span>
+            <div class="window-col-right">
+              <div class="studio-card" style="flex-grow: 1; display: flex; flex-direction: column;">
+                <div class="eq-header">
+                  <div style="display: flex; align-items: center; gap: 6px;">
+                    <span class="card-title" style="margin-bottom: 0;">Equalizer</span>
+                    <span class="eq-badge" data-layout-ignore>10-band</span>
                   </div>
-                  <div style="flex: 1; margin: 0 10px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; position: relative;">
-                    <div id="cbTrackFill" style="position: absolute; left: 50%; top: 0; height: 100%; width: 30px; background: var(--accent); border-radius: 2px; transform-origin: left center;"></div>
-                    <div id="cbThumb" style="position: absolute; left: 50%; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 4px rgba(0,0,0,0.6); margin-left: -5px;"></div>
+                  <span style="font-size: 9.5px; font-weight: 500; color: var(--accent);">Save Preset</span>
+                </div>
+
+                <div class="spectrum-box">
+                  <div class="spectrum-zero"></div>
+                  <svg class="spectrum-svg" viewBox="0 0 350 40" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="winEqGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24" />
+                        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+                      </linearGradient>
+                    </defs>
+                    <path id="winEqArea" fill="url(#winEqGrad)" d="M 10 20 L 45 20 L 80 20 L 115 20 L 150 20 L 185 20 L 220 20 L 255 20 L 290 20 L 340 20 L 340 40 L 10 40 Z" />
+                    <path id="winEqStroke" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M 10 20 Q 27.5 20 45 20 T 80 20 T 115 20 T 150 20 T 185 20 T 220 20 T 255 20 T 290 20 T 340 20" />
+                    <circle id="wnode0" cx="10" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode1" cx="45" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode2" cx="80" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode3" cx="115" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode4" cx="150" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode5" cx="185" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode6" cx="220" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode7" cx="255" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode8" cx="290" cy="20" r="2.2" fill="#ededed" />
+                    <circle id="wnode9" cx="340" cy="20" r="2.2" fill="#ededed" />
+                  </svg>
+                </div>
+
+                <div class="eq-pills-grid">
+                  <div class="preset-chip">Off</div>
+                  <div class="preset-chip">Custom</div>
+                  <div id="chipFlat" class="preset-chip active">Flat</div>
+                  <div id="chipBass" class="preset-chip">Bass Boost</div>
+                  <div class="preset-chip">Cinema</div>
+                  <div class="preset-chip">Concert Hall</div>
+                  <div class="preset-chip">Voice &amp; Speech</div>
+                  <div class="preset-chip">BGM Focus</div>
+                  <div class="preset-chip">Vocal</div>
+                </div>
+
+                <div class="console-rack">
+                  <div class="rack-bar">
+                    <span data-layout-ignore>Frequency Response</span>
+                    <span style="color: var(--secondary);" data-layout-ignore>Reset Flat</span>
                   </div>
-                  <span id="cbVal" style="font-family: monospace; font-size: 8px; font-weight: 700; color: var(--accent-text); min-width: 28px; text-align: right;" data-layout-ignore>0 dB</span>
+                  <div class="faders-row">
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>31</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill0" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb0" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal0" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>63</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill1" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb1" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal1" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>125</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill2" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb2" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal2" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>250</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill3" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb3" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal3" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>500</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill4" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb4" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal4" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>1k</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill5" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb5" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal5" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>2k</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill6" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb6" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal6" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>4k</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill7" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb7" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal7" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>8k</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill8" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb8" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal8" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                    <div class="fader-channel">
+                      <span class="fader-freq" data-layout-ignore>16k</span>
+                      <div class="fader-slot">
+                        <div class="fader-center-line"></div>
+                        <div id="fFill9" class="fader-level" style="bottom: 24px; height: 0;"></div>
+                        <div id="fThumb9" class="fader-cap"><div class="fader-indicator"></div></div>
+                      </div>
+                      <span id="fVal9" class="fader-val" data-layout-ignore>0</span>
+                    </div>
+                  </div>
+
+                  <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.28); border: 1px solid var(--card-stroke); border-radius: 6px; padding: 5px 10px;">
+                    <span style="font-size: 9px; font-weight: 500; color: var(--secondary);">Clear Bass</span>
+                    <div style="flex: 1; margin: 0 10px; height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; position: relative;">
+                      <div id="cbTrackFill" style="position: absolute; left: 50%; top: 0; height: 100%; width: 30px; background: var(--accent); border-radius: 2px; transform-origin: left center;"></div>
+                      <div id="cbThumb" style="position: absolute; left: 50%; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); margin-left: -5px;"></div>
+                    </div>
+                    <span id="cbVal" style="font-size: 9px; font-weight: 600; color: var(--accent); min-width: 28px; text-align: right; font-variant-numeric: tabular-nums;" data-layout-ignore>0</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Watermark Brand Pill -->
-      <div id="brandBadge" class="brand-badge">
-        <span class="brand-title">Sony Hub</span>
-        <span class="brand-tag">Native macOS</span>
-      </div>
+        <!-- 4. Minimalist Acoustic Bridge End Card -->
+        <div id="endCard" class="end-card" style="opacity: 0;">
+          <svg width="78" height="78" viewBox="0 0 1024 1024" fill="none">
+            <rect x="100" y="100" width="824" height="824" rx="185" fill="#18191D" stroke="rgba(255,255,255,0.10)" stroke-width="4"/>
+            <path d="M 332 462 C 332 322 408 272 512 272 C 616 272 692 322 692 462" stroke="#F0F0F2" stroke-width="34" stroke-linecap="round"/>
+            <rect x="292" y="444" width="80" height="272" rx="40" fill="#F0F0F2"/>
+            <rect x="652" y="444" width="80" height="272" rx="40" fill="#F0F0F2"/>
+            <rect x="434" y="522" width="32" height="116" rx="16" fill="#636369"/>
+            <rect x="496" y="464" width="32" height="232" rx="16" fill="#38BDF8"/>
+            <rect x="558" y="544" width="32" height="94" rx="16" fill="#636369"/>
+          </svg>
+          <div class="end-title">Sony Hub</div>
+          <div class="end-sub">Native macOS controller for Sony headphones</div>
+        </div>
 
-      <!-- Virtual Mouse Pointer -->
-      <div id="virtualCursor" class="virtual-cursor">
-        <svg viewBox="0 0 24 24">
-          <path d="M4 2l14 11-6.5 1.5 4 7.5-2.5 1.5-4-7.5-5 5V2z" fill="#FFFFFF" stroke="#000000" stroke-width="1.5"/>
-        </svg>
+        <!-- Clean macOS Pointer -->
+        <div id="virtualCursor" class="virtual-cursor">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 2l14 11-6.5 1.5 4 7.5-2.5 1.5-4-7.5-5 5V2z" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+          </svg>
+        </div>
       </div>
-
-      <!-- Click Ripple -->
-      <div id="clickRipple" class="click-ripple"></div>
     </div>
 
     <script>
+      const stageEl = document.getElementById("canvasScale");
+      function posOf(sel, dx = 0, dy = 0) {
+        const el = document.querySelector(sel);
+        const sr = stageEl.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const sx = sr.width / 960;
+        const sy = sr.height / 540;
+        return {
+          x: (r.left - sr.left) / sx + (r.width / sx) * 0.5 + dx - 3,
+          y: (r.top - sr.top) / sy + (r.height / sy) * 0.5 + dy - 2,
+        };
+      }
+
+      const menuIconPos = posOf("#sonyHubMenuIcon");
+      const openHubPos  = posOf("#openHubLink");
+      const bassChipPos = posOf("#chipBass");
+      const silverPos   = posOf("#swatchSilver");
+
       const tl = gsap.timeline({ paused: true });
 
-      // Initial States
-      gsap.set("#notchHud", { xPercent: -50, y: -70, scale: 0.95, opacity: 0 });
-      gsap.set("#quickPopover", { opacity: 0, y: -15, scale: 0.96 });
-      gsap.set("#studioWindow", { opacity: 0, y: 15, scale: 0.97 });
-      gsap.set("#virtualCursor", { opacity: 0, x: 480, y: 260 });
-      gsap.set("#clickRipple", { opacity: 0, scale: 0 });
+      // Deterministic initial state at t=0
+      gsap.set("#notchHud", { xPercent: -50, y: -76, opacity: 0 });
+      gsap.set("#quickPopover", { opacity: 0, y: -10, scale: 0.98 });
+      gsap.set("#studioWindow", { opacity: 0, y: 12, scale: 0.985 });
+      gsap.set("#endCard", { opacity: 0, y: 8 });
+      gsap.set("#virtualCursor", { opacity: 0, x: 480, y: 240, scale: 1 });
       gsap.set("#cbTrackFill", { scaleX: 0 });
       gsap.set("#cbThumb", { x: 0 });
 
       // ============================================
-      // SCENE 1 (0.0s - 2.2s): DYNAMIC ISLAND NOTCH HUD
+      // SCENE 1 (0.0s - 4.0s): CONNECTION NOTCH HUD
       // ============================================
       tl.to("#notchHud", {
         y: 0,
-        scale: 1,
         opacity: 1,
-        duration: 0.8,
-        ease: "elastic.out(1, 0.8)"
+        duration: 0.65,
+        ease: "power3.out"
       }, 0.25);
 
-      // Cursor moves to notch HUD
+      // Cursor glides up to Notch HUD
       tl.to("#virtualCursor", {
         opacity: 1,
         x: 480,
-        y: 48,
-        duration: 0.55,
-        ease: "power2.out"
-      }, 1.1);
+        y: 52,
+        duration: 0.65,
+        ease: "power2.inOut"
+      }, 1.35);
 
-      // Hover expands HUD to 340px width
+      // Smoothly expand HUD
       tl.to("#notchHud", {
         width: 340,
-        borderRadius: 18,
-        padding: "8px 12px",
-        duration: 0.32,
-        ease: "power2.out"
-      }, 1.45);
-
-      tl.set("#hudCompactRow", { display: "none" }, 1.55);
-      tl.set("#hudExpandedWrap", { display: "flex" }, 1.55);
-      tl.to("#hudExpandedWrap", { opacity: 1, duration: 0.2, ease: "power1.out" }, 1.55);
-
-      // Cursor glides to Ambient button (exact target center x=480, y=99; cursor tip at x=477, y=97.5)
-      tl.to("#virtualCursor", {
-        x: 477,
-        y: 97.5,
-        duration: 0.35,
-        ease: "power2.inOut"
+        borderRadius: 16,
+        padding: "9px 13px",
+        duration: 0.42,
+        ease: "power3.out"
       }, 1.75);
 
-      // Click Ambient button with realistic mouse-down bounce
-      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 2.12);
-      tl.set("#clickRipple", { x: 468, y: 87, opacity: 1, scale: 0 }, 2.12);
-      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 2.12);
-      tl.to("#hudBtnNc", { backgroundColor: "rgba(0, 0, 0, 0.45)", borderColor: "rgba(30, 41, 59, 0.4)", color: "#94a3b8", boxShadow: "none", duration: 0.05 }, 2.12);
-      tl.to("#hudBtnAmb", { backgroundColor: "#2563eb", borderColor: "rgba(56, 189, 248, 0.5)", color: "#FFFFFF", boxShadow: "0 0 10px rgba(37, 99, 235, 0.45)", duration: 0.05 }, 2.12);
+      tl.set("#hudCompactRow", { display: "none" }, 1.85);
+      tl.set("#hudExpandedWrap", { display: "flex" }, 1.85);
+      tl.to("#hudExpandedWrap", { opacity: 1, duration: 0.28, ease: "power2.out" }, 1.85);
 
-      // ============================================
-      // SCENE 2 (2.2s - 4.2s): MENU BAR QUICK CONTROLS
-      // ============================================
-      // Notch HUD docks smoothly back into the notch
-      tl.to("#notchHud", {
-        y: -60,
-        scale: 0.95,
-        opacity: 0,
-        duration: 0.4,
-        ease: "power2.in"
-      }, 2.4);
-
-      // Cursor moves to menu bar headphones icon at top right (exact target center x=830, y=13; tip at x=827, y=11.5)
+      // Cursor moves cleanly to Ambient button inside expanded HUD
       tl.to("#virtualCursor", {
-        x: 827,
-        y: 11.5,
-        duration: 0.55,
+        x: 477,
+        y: 102,
+        duration: 0.45,
         ease: "power2.inOut"
-      }, 2.4);
+      }, 2.25);
 
-      // Click menu bar icon
-      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 2.95);
-      tl.set("#clickRipple", { x: 818, y: 1, opacity: 1, scale: 0 }, 2.95);
-      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 2.95);
-      tl.set("#sonyHubMenuIcon", { className: "+=active" }, 2.95);
+      // Crisp macOS click on Ambient
+      tl.to("#virtualCursor", { scale: 0.85, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }, 2.80);
+      tl.to("#hudBtnNc", {
+        backgroundColor: "rgba(0, 0, 0, 0.35)",
+        borderColor: "rgba(255, 255, 255, 0.08)",
+        color: "#a1a1a6",
+        duration: 0.12
+      }, 2.82);
+      tl.to("#hudBtnAmb", {
+        backgroundColor: "#2563eb",
+        borderColor: "rgba(255, 255, 255, 0.14)",
+        color: "#ffffff",
+        duration: 0.12
+      }, 2.82);
 
-      // QuickControlsView popover opens
-      tl.set("#quickPopover", { display: "flex" }, 3.0);
+      // Retract HUD calmly after clear hold
+      tl.to("#notchHud", {
+        y: -76,
+        opacity: 0,
+        duration: 0.45,
+        ease: "power2.in"
+      }, 3.55);
+
+      // ============================================
+      // SCENE 2 (4.0s - 7.4s): MENU BAR QUICK CONTROLS
+      // ============================================
+      tl.to("#virtualCursor", {
+        x: menuIconPos.x,
+        y: menuIconPos.y,
+        duration: 0.7,
+        ease: "power2.inOut"
+      }, 3.75);
+
+      // Click Acoustic Bridge menu bar glyph (instant one-touch)
+      tl.to("#virtualCursor", { scale: 0.85, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }, 4.55);
+      tl.set("#sonyHubMenuIcon", { className: "sony-hub-menu-icon active" }, 4.57);
+
       tl.to("#quickPopover", {
         opacity: 1,
         y: 0,
         scale: 1,
-        duration: 0.35,
-        ease: "back.out(1.15)"
-      }, 3.0);
+        duration: 0.38,
+        ease: "power3.out"
+      }, 4.62);
 
-      // Cursor glides to Open Sony Hub ↗ button at bottom of popover (exact target center x=712, y=314; tip at x=709, y=312.5)
+      // Cursor glides cleanly down to Open Sony Hub ↗ after readable hold
       tl.to("#virtualCursor", {
-        x: 709,
-        y: 312.5,
-        duration: 0.65,
+        x: openHubPos.x,
+        y: openHubPos.y,
+        duration: 0.75,
         ease: "power2.inOut"
-      }, 3.4);
+      }, 5.95);
 
       // Click Open Sony Hub ↗
-      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 4.05);
-      tl.set("#clickRipple", { x: 700, y: 302, opacity: 1, scale: 0 }, 4.05);
-      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 4.05);
+      tl.to("#virtualCursor", { scale: 0.85, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }, 6.80);
 
-      // ============================================
-      // SCENE 3 (4.2s - 7.5s): FULL MACOS STUDIO WINDOW & 10-BAND EQ
-      // ============================================
-      // Close popover
       tl.to("#quickPopover", {
         opacity: 0,
-        scale: 0.96,
-        y: -10,
-        duration: 0.25,
+        y: -8,
+        scale: 0.98,
+        duration: 0.3,
         ease: "power2.in"
-      }, 4.15);
-      tl.set("#quickPopover", { display: "none" }, 4.4);
-      tl.set("#sonyHubMenuIcon", { className: "sony-hub-menu-icon" }, 4.4);
+      }, 6.95);
+      tl.set("#sonyHubMenuIcon", { className: "sony-hub-menu-icon" }, 7.05);
 
-      // Full macOS Studio Window opens gracefully
-      tl.set("#studioWindow", { display: "flex" }, 4.3);
+      // ============================================
+      // SCENE 3 (7.2s - 11.4s): MAIN CONSOLE & 10-BAND EQ
+      // ============================================
       tl.to("#studioWindow", {
         opacity: 1,
         y: 0,
         scale: 1,
-        duration: 0.45,
-        ease: "back.out(1.05)"
-      }, 4.3);
+        duration: 0.48,
+        ease: "power3.out"
+      }, 7.25);
 
-      // Cursor glides to Bass Boost preset pill in right column (exact target center x=502, y=202.5; tip at x=499, y=201)
+      // Cursor moves to Bass Boost preset pill
       tl.to("#virtualCursor", {
-        x: 499,
-        y: 201,
-        duration: 0.65,
+        x: bassChipPos.x,
+        y: bassChipPos.y,
+        duration: 0.75,
         ease: "power2.inOut"
-      }, 4.7);
+      }, 7.95);
 
       // Click Bass Boost
-      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 5.35);
-      tl.set("#clickRipple", { x: 490, y: 190.5, opacity: 1, scale: 0 }, 5.35);
-      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 5.35);
-      tl.to("#chipFlat", { className: "preset-chip", duration: 0.05 }, 5.35);
-      tl.to("#chipBass", { className: "preset-chip active", duration: 0.05 }, 5.35);
+      tl.to("#virtualCursor", { scale: 0.85, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }, 8.80);
+      tl.to("#chipFlat", { className: "preset-chip", duration: 0.05 }, 8.82);
+      tl.to("#chipBass", { className: "preset-chip active", duration: 0.05 }, 8.82);
 
-      // Animate Clear Bass Macro Slider to +6 dB
-      tl.to("#cbTrackFill", { scaleX: 1, duration: 0.45, ease: "power2.out" }, 5.35);
-      tl.to("#cbThumb", { x: 32, duration: 0.45, ease: "power2.out" }, 5.35);
-      tl.set("#cbVal", { textContent: "+6 dB" }, 5.4);
+      // Smooth damped transition on Clear Bass (+6) and all 10 hardware faders
+      tl.to("#cbTrackFill", { scaleX: 1, duration: 0.55, ease: "power3.out" }, 8.85);
+      tl.to("#cbThumb", { x: 32, duration: 0.55, ease: "power3.out" }, 8.85);
 
-      // 10 Faders animate into Bass Boost curve (+4, +3, +2, +1, 0, 0, 0, +1, +1, +1)
       const faderOffsets = [-16, -12, -8, -4, 0, 0, 0, -4, -4, -4];
       const fillHeights = [16, 12, 8, 4, 0, 0, 0, 4, 4, 4];
       const valLabels = ["+4", "+3", "+2", "+1", "0", "0", "0", "+1", "+1", "+1"];
@@ -1465,67 +1382,72 @@
       faderOffsets.forEach((topOffset, i) => {
         tl.to(`#fThumb${i}`, {
           y: topOffset,
-          duration: 0.45,
-          ease: "elastic.out(1, 0.75)"
-        }, 5.35 + i * 0.02);
+          duration: 0.52,
+          ease: "power3.out"
+        }, 8.85 + i * 0.02);
 
         tl.to(`#fFill${i}`, {
           height: fillHeights[i],
-          duration: 0.4,
-          ease: "power2.out"
-        }, 5.35 + i * 0.02);
-
-        tl.set(`#fVal${i}`, { textContent: valLabels[i] }, 5.4 + i * 0.02);
+          duration: 0.48,
+          ease: "power3.out"
+        }, 8.85 + i * 0.02);
       });
 
-      // Spectrum analyzer curve rises smoothly in unison
-      const winBassCurveD = "M 10 7 Q 27.5 9 45 11 T 80 14 T 115 16.5 T 150 19 T 185 19 T 220 19 T 255 16.5 T 290 16.5 T 340 16.5";
-      const winBassAreaD = "M 10 7 L 45 11 L 80 14 L 115 16.5 L 150 19 L 185 19 L 220 19 L 255 16.5 L 290 16.5 L 340 16.5 L 340 38 L 10 38 Z";
+      // Set signed dB text deterministically on any forward/reverse seek (avoids GSAP parsing "+4" as a relative delta)
+      tl.eventCallback("onUpdate", () => {
+        const t = tl.time();
+        const cbEl = document.getElementById("cbVal");
+        if (cbEl) cbEl.textContent = t >= 8.95 ? "+6" : "0";
+        valLabels.forEach((lbl, i) => {
+          const el = document.getElementById(`fVal${i}`);
+          if (el) el.textContent = t >= 8.92 + i * 0.02 ? lbl : "0";
+        });
+      });
 
-      tl.to("#winEqStroke", {
-        attr: { d: winBassCurveD },
-        duration: 0.5,
-        ease: "power2.out"
-      }, 5.35);
+      const winBassCurveD = "M 10 8 Q 27.5 10 45 12 T 80 15 T 115 17.5 T 150 20 T 185 20 T 220 20 T 255 17.5 T 290 17.5 T 340 17.5";
+      const winBassAreaD = "M 10 8 L 45 12 L 80 15 L 115 17.5 L 150 20 L 185 20 L 220 20 L 255 17.5 L 290 17.5 L 340 17.5 L 340 40 L 10 40 Z";
 
-      tl.to("#winEqArea", {
-        attr: { d: winBassAreaD },
-        duration: 0.5,
-        ease: "power2.out"
-      }, 5.35);
+      tl.to("#winEqStroke", { attr: { d: winBassCurveD }, duration: 0.55, ease: "power3.out" }, 8.85);
+      tl.to("#winEqArea", { attr: { d: winBassAreaD }, duration: 0.55, ease: "power3.out" }, 8.85);
 
-      // Node circles follow curve
-      const nodeY = [7, 11, 14, 16.5, 19, 19, 19, 16.5, 16.5, 16.5];
+      const nodeY = [8, 12, 15, 17.5, 20, 20, 20, 17.5, 17.5, 17.5];
       nodeY.forEach((cy, i) => {
-        tl.to(`#wnode${i}`, {
-          attr: { cy: cy },
-          duration: 0.45,
-          ease: "power2.out"
-        }, 5.35 + i * 0.015);
+        tl.to(`#wnode${i}`, { attr: { cy: cy }, duration: 0.5, ease: "power3.out" }, 8.85 + i * 0.015);
       });
 
-      // Cursor moves to Platinum Silver swatch in left column (exact target center x=246, y=277; tip at x=243, y=275.5)
+      // Cursor glides to Platinum Silver colorway swatch
       tl.to("#virtualCursor", {
-        x: 243,
-        y: 275.5,
-        duration: 0.65,
+        x: silverPos.x,
+        y: silverPos.y,
+        duration: 0.75,
         ease: "power2.inOut"
-      }, 5.9);
+      }, 9.75);
 
       // Click Platinum Silver swatch
-      tl.to("#virtualCursor", { scale: 0.88, duration: 0.08, yoyo: true, repeat: 1, ease: "power2.inOut" }, 6.55);
-      tl.set("#clickRipple", { x: 234, y: 265, opacity: 1, scale: 0 }, 6.55);
-      tl.to("#clickRipple", { scale: 1.5, opacity: 0, duration: 0.3, ease: "power2.out" }, 6.55);
-      tl.set("#swatchBlue", { className: "swatch-item swatch-blue" }, 6.55);
-      tl.set("#swatchSilver", { className: "swatch-item swatch-silver active" }, 6.55);
-      tl.set("#winFinishLabel", { textContent: "Platinum Silver" }, 6.55);
+      tl.to("#virtualCursor", { scale: 0.85, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }, 10.60);
+      tl.set("#swatchBlue", { className: "swatch-item swatch-blue" }, 10.62);
+      tl.set("#swatchSilver", { className: "swatch-item swatch-silver active" }, 10.62);
+      tl.set("#winFinishLabel", { textContent: "Platinum Silver" }, 10.62);
 
-      // Cross-fade headphone render in acoustic stage
-      tl.to("#winImgBlue", { opacity: 0, scale: 0.96, duration: 0.45, ease: "power2.out" }, 6.55);
-      tl.to("#winImgSilver", { opacity: 1, scale: 1.0, duration: 0.45, ease: "power2.out" }, 6.55);
+      tl.to("#winImgBlue", { opacity: 0, scale: 0.97, duration: 0.5, ease: "power2.out" }, 10.62);
+      tl.to("#winImgSilver", { opacity: 1, scale: 1.0, duration: 0.5, ease: "power2.out" }, 10.62);
+      tl.to("#virtualCursor", { opacity: 0, x: silverPos.x - 16, y: silverPos.y + 40, duration: 0.4, ease: "power2.out" }, 11.15);
 
-      // Cursor glides away and fades out smoothly
-      tl.to("#virtualCursor", { opacity: 0, x: 240, y: 340, duration: 0.45, ease: "power2.out" }, 6.9);
+      // ============================================
+      // SCENE 4 (11.5s - 13.0s): ACOUSTIC BRIDGE END CARD
+      // ============================================
+      tl.to(["#studioWindow", "#menuBar", "#macNotch"], {
+        opacity: 0,
+        duration: 0.45,
+        ease: "power2.inOut"
+      }, 11.45);
+
+      tl.to("#endCard", {
+        opacity: 1,
+        y: 0,
+        duration: 0.5,
+        ease: "power3.out"
+      }, 11.75);
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;

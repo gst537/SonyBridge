@@ -147,7 +147,7 @@ private final class QuickControlsPanel: NSPanel {
 
         statusItem.button?.target = self
         statusItem.button?.action = #selector(statusItemClicked(_:))
-        statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        statusItem.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
         updateIcon()
         // objectWillChange fires before the new values land, so read them on the next main-loop turn.
         model.objectWillChange
@@ -174,7 +174,7 @@ private final class QuickControlsPanel: NSPanel {
             updateIcon()
             return
         }
-        if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
+        if event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true {
             closePanel()
             // A status item with a menu attached never sends its action, so attach it for this click only.
             statusItem.menu = menu
@@ -206,7 +206,11 @@ private final class QuickControlsPanel: NSPanel {
         positionPanel(contentSize: contentSize, anchorRect: screenRect, screenFrame: targetScreen?.frame)
         panel.orderFrontRegardless()
         panel.makeKey()
-        installMonitors()
+        // Attach outside-click monitors after this mouseDown finishes so the opening click cannot close it.
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.panel.isVisible else { return }
+            self.installMonitors()
+        }
     }
 
     private func closePanel() {
@@ -260,9 +264,11 @@ private final class QuickControlsPanel: NSPanel {
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] _ in
             guard let self = self, self.panel.isVisible else { return }
-            // Keep open when a native popup menu (NSMenu/Picker) is tracking clicks inside the panel.
-            if self.hasActivePopupMenuWindow() { return }
-            self.closePanel()
+            // Keep open when a native popup menu tracks or when the status button handles its own toggle.
+            if self.hasActivePopupMenuWindow() || self.isMouseInsideStatusButton() { return }
+            if !self.panel.frame.contains(NSEvent.mouseLocation) {
+                self.closePanel()
+            }
         }
 
         localEventMonitor = NSEvent.addLocalMonitorForEvents(
@@ -276,7 +282,7 @@ private final class QuickControlsPanel: NSPanel {
             if event.type == .leftMouseDown || event.type == .rightMouseDown {
                 let targetWindow = event.window
                 let isInPanel = targetWindow === self.panel
-                let isInStatusButton = targetWindow === self.statusItem.button?.window
+                let isInStatusButton = targetWindow === self.statusItem.button?.window || self.isMouseInsideStatusButton()
                 let isInOwnedMenu = targetWindow?.className.contains("NSMenu") == true
                     || targetWindow?.level.rawValue ?? 0 >= NSWindow.Level.popUpMenu.rawValue
                 if !isInPanel && !isInStatusButton && !isInOwnedMenu {
@@ -293,6 +299,12 @@ private final class QuickControlsPanel: NSPanel {
         ) { [weak self] _ in
             self?.closePanel()
         }
+    }
+
+    private func isMouseInsideStatusButton() -> Bool {
+        guard let button = statusItem.button, let window = button.window else { return false }
+        let buttonRect = window.convertToScreen(button.convert(button.bounds, to: nil))
+        return buttonRect.contains(NSEvent.mouseLocation)
     }
 
     private func hasActivePopupMenuWindow() -> Bool {
